@@ -2,7 +2,9 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
+use App\Enums\RoleEnum;
+use App\Models\Admin;
+use App\Models\Customer;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -10,16 +12,25 @@ class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $this->call(RolesAndPermissionsSeeder::class);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        // Demo accounts for local development only — never seeded in staging or production.
+        if (! app()->isLocal()) {
+            return;
+        }
+
+        Admin::factory()->withRole(RoleEnum::SUPER_ADMIN)->create([
+            'first_name' => 'Super',
+            'last_name' => 'Admin',
+            'email' => 'admin@4stone.test',
+        ]);
+
+        Customer::factory()->create([
+            'first_name' => 'Test',
+            'last_name' => 'Customer',
+            'email' => 'customer@4stone.test',
         ]);
     }
 }
