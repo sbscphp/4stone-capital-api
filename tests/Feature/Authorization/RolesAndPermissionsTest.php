@@ -4,6 +4,7 @@ use App\Enums\PermissionEnum;
 use App\Enums\RoleEnum;
 use App\Models\Admin;
 use App\Models\Customer;
+use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Sanctum;
@@ -53,4 +54,10 @@ it('grants customers no permissions', function () {
     $customer = Customer::factory()->create();
 
     expect($customer->can(PermissionEnum::CUSTOMERS_VIEW->value))->toBeFalse();
+});
+
+it('seeds roles through DatabaseSeeder, which mutes model events', function () {
+    $this->seed(DatabaseSeeder::class);
+
+    expect(Role::findByName(RoleEnum::AUDITOR->value, 'admin')->permissions)->not->toBeEmpty();
 });

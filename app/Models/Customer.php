@@ -3,6 +3,9 @@
 namespace App\Models;
 
 use App\Enums\AccountStatusEnum;
+use App\Enums\UserTypeEnum;
+use App\Models\Concerns\HasMfa;
+use App\Notifications\Auth\ResetPasswordNotification;
 use Database\Factories\CustomerFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -26,7 +29,14 @@ use Laravel\Sanctum\HasApiTokens;
 class Customer extends Authenticatable
 {
     /** @use HasFactory<CustomerFactory> */
-    use HasApiTokens, HasFactory, HasUuids, Notifiable, SoftDeletes;
+    use HasApiTokens, HasFactory, HasMfa, HasUuids, Notifiable, SoftDeletes;
+
+    /**
+     * Mirrors the column default, so a new account has a value before it is reloaded.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['is_mfa_enabled' => false];
 
     /**
      * @return array<int, string>
@@ -46,6 +56,7 @@ class Customer extends Authenticatable
             'status' => AccountStatusEnum::class,
             'email_verified_at' => 'datetime',
             'phone_verified_at' => 'datetime',
+            'is_mfa_enabled' => 'boolean',
             'two_factor_secret' => 'encrypted',
             'two_factor_recovery_codes' => 'encrypted:array',
             'two_factor_confirmed_at' => 'datetime',
@@ -56,6 +67,11 @@ class Customer extends Authenticatable
     public function transactions(): HasMany
     {
         return $this->hasMany(Transaction::class);
+    }
+
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        $this->notify(new ResetPasswordNotification($token, UserTypeEnum::CUSTOMER));
     }
 
     protected function fullName(): Attribute

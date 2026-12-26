@@ -19,7 +19,7 @@ The background is in `docs/technical-spec.md` §3 and §8.2–8.5.
 
 ## Authentication
 
-- Password hashing uses the framework default. Enforce a password policy with `Password::min(10)->mixedCase()->numbers()->uncompromised()`.
+- Password hashing uses the framework default. Enforce a password policy with `Password::min(8)->mixedCase()->numbers()->symbols()->uncompromised()`.
 - MFA is mandatory: TOTP, or an OTP by email/SMS. Issue the full-ability token **only after** MFA succeeds. Before that, issue a short-lived token with the single ability `mfa:verify`.
 - **Step-up** (fresh OTP within the last 5 minutes) is required for withdrawals, adding or changing a bank account, changing the email/phone/password, and approving actions as a signatory. Implement it as `EnsureRecentlyVerified` middleware.
 - Throttle by IP and identifier with named limiters (`throttle:auth`, `throttle:otp`). Lock the account after repeated failures, and keep error messages generic.

@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\v1\Auth\PasswordController;
+use App\Http\Controllers\v1\Setting\SettingController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -9,7 +11,9 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('admin')->name('admin.')
-    ->middleware(['auth:sanctum', 'user.type:admin'])
+    ->middleware(['auth:sanctum', 'user.type:admin', 'mfa.verified'])
     ->group(function () {
-        //
+        Route::get('settings', [SettingController::class, 'show'])->name('settings.show');
+        Route::patch('settings', [SettingController::class, 'update'])->name('settings.update')->middleware('throttle:auth');
+        Route::put('password', [PasswordController::class, 'update'])->name('password.update')->middleware('throttle:auth');
     });
