@@ -3,6 +3,9 @@
 namespace App\Models;
 
 use App\Enums\AccountStatusEnum;
+use App\Enums\UserTypeEnum;
+use App\Models\Concerns\HasMfa;
+use App\Notifications\Auth\ResetPasswordNotification;
 use Database\Factories\AdminFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -26,12 +29,19 @@ use Spatie\Permission\Traits\HasRoles;
 class Admin extends Authenticatable
 {
     /** @use HasFactory<AdminFactory> */
-    use HasApiTokens, HasFactory, HasRoles, HasUuids, Notifiable, SoftDeletes;
+    use HasApiTokens, HasFactory, HasMfa, HasRoles, HasUuids, Notifiable, SoftDeletes;
 
     /**
      * Spatie role/permission guard for this model.
      */
     protected $guard_name = 'admin';
+
+    /**
+     * Mirrors the column default, so a new account has a value before it is reloaded.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['is_mfa_enabled' => false];
 
     /**
      * @return array<int, string>
@@ -49,6 +59,7 @@ class Admin extends Authenticatable
         return [
             'password' => 'hashed',
             'status' => AccountStatusEnum::class,
+            'is_mfa_enabled' => 'boolean',
             'two_factor_secret' => 'encrypted',
             'two_factor_recovery_codes' => 'encrypted:array',
             'two_factor_confirmed_at' => 'datetime',
@@ -59,6 +70,11 @@ class Admin extends Authenticatable
     public function invitedBy(): BelongsTo
     {
         return $this->belongsTo(self::class, 'invited_by');
+    }
+
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        $this->notify(new ResetPasswordNotification($token, UserTypeEnum::ADMIN));
     }
 
     protected function fullName(): Attribute

@@ -130,4 +130,95 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | API Tokens
+    |--------------------------------------------------------------------------
+    |
+    | Minutes a sign-in token lives, and minutes it may go unused before it stops
+    | working (null: no idle limit). Keyed by UserTypeEnum. See spec §8.2.
+    |
+    */
+
+    'tokens' => [
+        'admin' => [
+            'lifetime' => (int) env('AUTH_ADMIN_TOKEN_LIFETIME', 480),
+            'idle' => (int) env('AUTH_ADMIN_TOKEN_IDLE', 15),
+        ],
+
+        'customer' => [
+            'lifetime' => (int) env('AUTH_CUSTOMER_TOKEN_LIFETIME', 120),
+            'idle' => null,
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Multi-factor Authentication
+    |--------------------------------------------------------------------------
+    |
+    | Keyed by UserTypeEnum. When `always_on` is true, every sign-in of that user
+    | type needs a code and nobody can turn it off. When false, each user decides
+    | in their own settings.
+    |
+    */
+
+    'mfa' => [
+        'admin' => [
+            'always_on' => (bool) env('AUTH_ADMIN_MFA_ALWAYS_ON', true),
+        ],
+
+        'customer' => [
+            'always_on' => (bool) env('AUTH_CUSTOMER_MFA_ALWAYS_ON', true),
+        ],
+
+        // Minutes a user has to finish the MFA step after entering their password.
+        'pending_lifetime' => 15,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | One-time Codes
+    |--------------------------------------------------------------------------
+    |
+    | Minutes a code is valid, wrong guesses allowed per code, and seconds to wait
+    | before another code can be sent.
+    |
+    */
+
+    'otp' => [
+        'expire' => 10,
+        'max_attempts' => 5,
+        'resend_seconds' => 60,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Sign-in Lockout
+    |--------------------------------------------------------------------------
+    |
+    | Failed sign-ins (wrong passwords and wrong MFA codes together) allowed for one email within the window, in minutes. Once
+    | reached, sign-in is refused until the window that began with the first
+    | failure ends, or the password is reset.
+    |
+    */
+
+    'lockout' => [
+        'max_attempts' => 5,
+        'minutes' => 15,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Timebox Duration
+    |--------------------------------------------------------------------------
+    |
+    | Minimum microseconds a failed sign-in or a reset request takes, so response
+    | time does not reveal whether an account exists. Must stay longer than one
+    | password hash at the configured BCRYPT_ROUNDS.
+    |
+    */
+
+    'timebox_duration' => 600000,
+
 ];

@@ -2,6 +2,8 @@
 
 use App\Exceptions\ApiException;
 use App\Http\Middleware\AssignRequestId;
+use App\Http\Middleware\EnsureMfaPending;
+use App\Http\Middleware\EnsureMfaVerified;
 use App\Http\Middleware\EnsureUserType;
 use App\Responsers\JsonResponser;
 use Illuminate\Auth\AuthenticationException;
@@ -28,6 +30,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'user.type' => EnsureUserType::class,
+            'mfa.verified' => EnsureMfaVerified::class,
+            'mfa.pending' => EnsureMfaPending::class,
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,

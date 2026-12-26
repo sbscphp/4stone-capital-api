@@ -3,12 +3,18 @@
 namespace App\Providers;
 
 use App\Enums\RoleEnum;
+use App\Enums\UserTypeEnum;
 use App\Models\Admin;
+use App\Models\Customer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
+use Laravel\Sanctum\PersonalAccessToken;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -16,8 +22,29 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->configureAuthentication();
         $this->configureAuthorization();
         $this->configureRateLimiting();
+    }
+
+    /**
+     * The password policy, and the idle timeout that Sanctum has no setting for.
+     */
+    private function configureAuthentication(): void
+    {
+        Password::defaults(fn (): Password => Password::min(8)->mixedCase()->numbers()->symbols()->uncompromised());
+
+        Sanctum::authenticateAccessTokensUsing(function (PersonalAccessToken $token, bool $isValid): bool {
+            $account = $token->tokenable;
+
+            if (! $isValid || ! ($account instanceof Admin || $account instanceof Customer)) {
+                return false;
+            }
+
+            $idleMinutes = config('auth.tokens.'.UserTypeEnum::forAccount($account)->value.'.idle');
+
+            return $idleMinutes === null || ($token->last_used_at ?? $token->created_at)->gt(now()->subMinutes($idleMinutes));
+        });
     }
 
     /**
@@ -38,6 +65,19 @@ class AppServiceProvider extends ServiceProvider
     {
         RateLimiter::for('api', fn (Request $request): Limit => Limit::perMinute(60)
             ->by($request->user() ? $request->user()::class.':'.$request->user()->getKey() : $request->ip()));
+
+        // Per account and IP, plus a wider per-IP limit against trying many accounts from one place.
+        RateLimiter::for('auth', function (Request $request): array {
+            $email = $request->input('email');
+            $account = $request->user()
+                ? $request->user()::class.':'.$request->user()->getKey()
+                : Str::lower(is_string($email) ? trim($email) : '');
+
+            return [
+                Limit::perMinute(10)->by($request->path().'|'.$account.'|'.$request->ip()),
+                Limit::perMinute(60)->by('ip|'.$request->ip()),
+            ];
+        });
 
         RateLimiter::for('webhooks', fn (Request $request): Limit => Limit::perMinute(300)->by($request->ip()));
     }

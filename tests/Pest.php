@@ -1,6 +1,11 @@
 <?php
 
+use App\Models\Admin;
+use App\Models\Customer;
+use App\Notifications\Auth\OneTimePasswordNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /*
@@ -47,4 +52,24 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+function pendingToken(string $audience, Admin|Customer $account): string
+{
+    app('auth')->forgetGuards();
+
+    return test()->postJson("api/v1/auth/{$audience}/login", ['email' => $account->email, 'password' => 'password'])
+        ->assertOk()->assertJsonPath('data.mfa_required', true)->json('data.token');
+}
+
+function sentCode(Admin|Customer $account): string
+{
+    return Notification::sent($account, OneTimePasswordNotification::class)->last()->code;
+}
+
+function callAs(string $token, string $method, string $uri, array $data = []): TestResponse
+{
+    app('auth')->forgetGuards();
+
+    return test()->withToken($token)->json($method, "api/v1/{$uri}", $data);
 }

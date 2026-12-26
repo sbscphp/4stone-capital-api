@@ -54,6 +54,12 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Base URLs of the frontends, keyed by UserTypeEnum. Used for links in emails.
+    'frontend_urls' => [
+        'admin' => env('FRONTEND_ADMIN_URL', 'http://localhost:3001'),
+        'customer' => env('FRONTEND_CLIENT_URL', 'http://localhost:3000'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

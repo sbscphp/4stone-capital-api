@@ -25,6 +25,8 @@ class RolesAndPermissionsSeeder extends Seeder
             Permission::findOrCreate($permission->value, self::GUARD);
         }
 
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
         foreach (RoleEnum::cases() as $role) {
             Role::findOrCreate($role->value, self::GUARD)->syncPermissions(
                 array_map(fn (PermissionEnum $permission): string => $permission->value, $role->permissions()),
