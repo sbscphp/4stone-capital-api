@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->name('auth.')->middleware('throttle:auth')->group(function () {
     Route::prefix('client')->name('client.')->group(function () {
-        Route::post('login', [AuthController::class, 'login'])->name('login')->defaults('userType', UserTypeEnum::CUSTOMER->value);
+        Route::post('signin', [AuthController::class, 'login'])->name('login')->defaults('userType', UserTypeEnum::CUSTOMER->value);
         Route::post('password/forgot', [PasswordController::class, 'forgot'])->name('password.forgot')->defaults('userType', UserTypeEnum::CUSTOMER->value);
         Route::post('password/reset', [PasswordController::class, 'reset'])->name('password.reset')->defaults('userType', UserTypeEnum::CUSTOMER->value);
 
@@ -27,12 +27,12 @@ Route::prefix('auth')->name('auth.')->middleware('throttle:auth')->group(functio
             Route::post('otp/generate', [OtpController::class, 'generate'])->name('otp.generate');
             Route::post('otp/resend', [OtpController::class, 'resend'])->name('otp.resend');
             Route::post('otp/verify', [OtpController::class, 'verify'])->name('otp.verify');
-            Route::post('logout', [AuthController::class, 'logout'])->name('logout');
+            Route::post('signout', [AuthController::class, 'logout'])->name('logout');
         });
     });
 
     Route::prefix('admin')->name('admin.')->group(function () {
-        Route::post('login', [AuthController::class, 'login'])->name('login')->defaults('userType', UserTypeEnum::ADMIN->value);
+        Route::post('signin', [AuthController::class, 'login'])->name('login')->defaults('userType', UserTypeEnum::ADMIN->value);
         Route::post('password/forgot', [PasswordController::class, 'forgot'])->name('password.forgot')->defaults('userType', UserTypeEnum::ADMIN->value);
         Route::post('password/reset', [PasswordController::class, 'reset'])->name('password.reset')->defaults('userType', UserTypeEnum::ADMIN->value);
 
@@ -41,7 +41,7 @@ Route::prefix('auth')->name('auth.')->middleware('throttle:auth')->group(functio
             Route::post('otp/generate', [OtpController::class, 'generate'])->name('otp.generate');
             Route::post('otp/resend', [OtpController::class, 'resend'])->name('otp.resend');
             Route::post('otp/verify', [OtpController::class, 'verify'])->name('otp.verify');
-            Route::post('logout', [AuthController::class, 'logout'])->name('logout');
+            Route::post('signout', [AuthController::class, 'logout'])->name('logout');
         });
     });
 });

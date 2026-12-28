@@ -15,5 +15,5 @@ Route::prefix('admin')->name('admin.')
     ->group(function () {
         Route::get('settings', [SettingController::class, 'show'])->name('settings.show');
         Route::patch('settings', [SettingController::class, 'update'])->name('settings.update')->middleware('throttle:auth');
-        Route::put('password', [PasswordController::class, 'update'])->name('password.update')->middleware('throttle:auth');
+        Route::put('settings/password', [PasswordController::class, 'update'])->name('password.update')->middleware('throttle:auth');
     });
