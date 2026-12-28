@@ -20,7 +20,7 @@ it('lets the user switch MFA on and off when it is not always on', function (str
 
     callAs($token, 'PATCH', "{$audience}/settings", ['mfa' => ['enabled' => true], 'current_password' => 'password'])
         ->assertOk()->assertJsonPath('data.mfa', ['enabled' => true, 'always_on' => false]);
-    $this->postJson("api/v1/auth/{$audience}/login", ['email' => $account->email, 'password' => 'password'])
+    $this->postJson("api/v1/auth/{$audience}/signin", ['email' => $account->email, 'password' => 'password'])
         ->assertOk()->assertJsonPath('data.mfa_required', true);
 
     callAs($token, 'PATCH', "{$audience}/settings", ['mfa' => ['enabled' => false], 'current_password' => 'nope'])->assertJsonValidationErrors('current_password');
@@ -28,7 +28,7 @@ it('lets the user switch MFA on and off when it is not always on', function (str
 
     callAs($token, 'PATCH', "{$audience}/settings", ['mfa' => ['enabled' => false], 'current_password' => 'password'])
         ->assertOk()->assertJsonPath('data.mfa.enabled', false);
-    $this->postJson("api/v1/auth/{$audience}/login", ['email' => $account->email, 'password' => 'password'])
+    $this->postJson("api/v1/auth/{$audience}/signin", ['email' => $account->email, 'password' => 'password'])
         ->assertOk()->assertJsonPath('data.mfa_required', false);
     expect(AuditLog::query()->whereIn('event', [AuditEventEnum::MFA_ENABLED, AuditEventEnum::MFA_DISABLED])->count())->toBe(2);
 })->with('setting audiences');

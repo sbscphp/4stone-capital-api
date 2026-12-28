@@ -35,6 +35,24 @@ class AdminFactory extends Factory
         return $this->state(fn (): array => ['status' => AccountStatusEnum::SUSPENDED]);
     }
 
+    public function inactive(): static
+    {
+        return $this->state(fn (): array => ['status' => AccountStatusEnum::INACTIVE]);
+    }
+
+    /**
+     * Invited but has not set a password. Pass the plain token to accept the invitation with it.
+     */
+    public function pending(string $token = 'invitation-token'): static
+    {
+        return $this->state(fn (): array => [
+            'status' => AccountStatusEnum::PENDING,
+            'invitation_token' => hash('sha256', $token),
+            'invitation_sent_at' => now(),
+            'invitation_expires_at' => now()->addHours(72),
+        ]);
+    }
+
     /**
      * Assign a role after creation. The role must already exist (run RolesAndPermissionsSeeder).
      */

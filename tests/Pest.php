@@ -58,7 +58,7 @@ function pendingToken(string $audience, Admin|Customer $account): string
 {
     app('auth')->forgetGuards();
 
-    return test()->postJson("api/v1/auth/{$audience}/login", ['email' => $account->email, 'password' => 'password'])
+    return test()->postJson("api/v1/auth/{$audience}/signin", ['email' => $account->email, 'password' => 'password'])
         ->assertOk()->assertJsonPath('data.mfa_required', true)->json('data.token');
 }
 

@@ -5,7 +5,9 @@ namespace App\Services\Transaction;
 use App\Enums\AuditEventEnum;
 use App\Enums\TransactionStatusEnum;
 use App\Enums\TransactionTypeEnum;
+use App\Exceptions\ApiException;
 use App\Exceptions\PaymentGatewayException;
+use App\Models\ClientAccount;
 use App\Models\Customer;
 use App\Models\Transaction;
 use App\Services\AuditLog\AuditLogService;
@@ -36,17 +38,23 @@ class TransactionService extends BaseService
      * Create a pending deposit and get a checkout URL from the default gateway.
      *
      * @param  array{amount: int, currency?: string, callback_url?: string|null, metadata?: array<string, mixed>}  $data
+     * @param  ClientAccount|null  $clientAccount  the account being funded; its co-holders see the deposit in their activity
      *
      * @throws PaymentGatewayException
      */
-    public function initializeDeposit(Customer $customer, array $data): Transaction
+    public function initializeDeposit(Customer $customer, array $data, ?ClientAccount $clientAccount = null): Transaction
     {
+        if ($clientAccount !== null && ! $clientAccount->hasMember($customer)) {
+            throw new ApiException('You cannot fund this account.', 403);
+        }
+
         $gateway = $this->gateways->make();
         $type = TransactionTypeEnum::DEPOSIT;
 
-        $transaction = $this->transaction(function () use ($customer, $data, $gateway, $type): Transaction {
+        $transaction = $this->transaction(function () use ($customer, $clientAccount, $data, $gateway, $type): Transaction {
             $transaction = $customer->transactions()->create([
                 'reference' => $type->referencePrefix().'_'.Str::ulid(),
+                'client_account_id' => $clientAccount?->getKey(),
                 'type' => $type,
                 'status' => TransactionStatusEnum::PENDING,
                 'amount' => $data['amount'],

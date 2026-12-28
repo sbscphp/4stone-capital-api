@@ -5,6 +5,7 @@ namespace App\Services;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -37,6 +38,41 @@ abstract class BaseService
     protected function perPage(array $filters): int
     {
         return min(max((int) ($filters['per_page'] ?? static::DEFAULT_PER_PAGE), 1), static::MAX_PER_PAGE);
+    }
+
+    /**
+     * Every word of the search must appear in one of the columns, so "ada obi" finds first name Ada,
+     * last name Obi.
+     *
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>  $query
+     * @param  array<int, string>  $columns
+     * @return Builder<TModel>
+     */
+    protected function applySearch(Builder $query, ?string $search, array $columns): Builder
+    {
+        foreach (preg_split('/\s+/', trim((string) $search), flags: PREG_SPLIT_NO_EMPTY) as $word) {
+            $query->whereAny($columns, 'like', "%{$word}%");
+        }
+
+        return $query;
+    }
+
+    /**
+     * `?from=` and `?to=` (Y-m-d), both days included.
+     *
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>  $query
+     * @param  array<string, mixed>  $filters
+     * @return Builder<TModel>
+     */
+    protected function applyDateRange(Builder $query, array $filters, string $column = 'created_at'): Builder
+    {
+        return $query
+            ->when($filters['from'] ?? null, fn (Builder $query, string $date) => $query->where($column, '>=', Carbon::parse($date)->startOfDay()))
+            ->when($filters['to'] ?? null, fn (Builder $query, string $date) => $query->where($column, '<=', Carbon::parse($date)->endOfDay()));
     }
 
     /**

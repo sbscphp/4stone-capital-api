@@ -157,7 +157,8 @@ return [
     | Multi-factor Authentication
     |--------------------------------------------------------------------------
     |
-    | Keyed by UserTypeEnum. When `always_on` is true, every sign-in of that user
+    | Keyed by UserTypeEnum. Only the default: staff change it in the system
+    | settings (SystemSettingEnum), and the saved value wins. When `always_on` is true, every sign-in of that user
     | type needs a code and nobody can turn it off. When false, each user decides
     | in their own settings.
     |
@@ -189,6 +190,21 @@ return [
     'otp' => [
         'expire' => 10,
         'max_attempts' => 5,
+        'resend_seconds' => 60,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Staff Invitations
+    |--------------------------------------------------------------------------
+    |
+    | Hours an invited staff member has to set their password, and seconds to wait
+    | before the invitation can be sent again.
+    |
+    */
+
+    'invitations' => [
+        'expire_hours' => 72,
         'resend_seconds' => 60,
     ],
 

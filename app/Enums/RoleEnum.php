@@ -32,7 +32,7 @@ enum RoleEnum: string
     }
 
     /**
-     * The permissions this role is seeded with.
+     * The permissions this role is first seeded with. Admins may change them afterwards.
      *
      * @return array<int, PermissionEnum>
      */

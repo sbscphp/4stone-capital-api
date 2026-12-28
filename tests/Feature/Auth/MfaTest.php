@@ -25,12 +25,12 @@ dataset('mfa audiences', [
 it('gives a token without access until the emailed code is entered', function (string $audience, string $model) {
     $account = $model::factory()->create();
 
-    $response = $this->postJson("api/v1/auth/{$audience}/login", ['email' => $account->email, 'password' => 'password'])
+    $response = $this->postJson("api/v1/auth/{$audience}/signin", ['email' => $account->email, 'password' => 'password'])
         ->assertOk()->assertJsonPath('data.mfa_required', true)->assertJsonMissingPath('data.user');
     $pending = $response->json('data.token');
 
     callAs($pending, 'GET', "{$audience}/settings")->assertForbidden();
-    callAs($pending, 'PUT', "{$audience}/password")->assertForbidden();
+    callAs($pending, 'PUT', "{$audience}/settings/password")->assertForbidden();
     expect($account->fresh()->last_login_at)->toBeNull();
 
     $full = callAs($pending, 'POST', "auth/{$audience}/mfa/verify", ['code' => sentCode($account)])
@@ -119,7 +119,7 @@ it('signs out the current session only', function (string $audience, string $mod
     $current = $account->createToken('current')->plainTextToken;
     $other = $account->createToken('other')->plainTextToken;
 
-    callAs($current, 'POST', "auth/{$audience}/logout")->assertOk();
+    callAs($current, 'POST', "auth/{$audience}/signout")->assertOk();
 
     callAs($current, 'GET', "{$audience}/settings")->assertUnauthorized();
     callAs($other, 'GET', "{$audience}/settings")->assertOk();
@@ -127,5 +127,5 @@ it('signs out the current session only', function (string $audience, string $mod
 })->with('mfa audiences');
 
 it('requires a session to sign out', function () {
-    $this->postJson('api/v1/auth/client/logout')->assertUnauthorized();
+    $this->postJson('api/v1/auth/client/signout')->assertUnauthorized();
 });

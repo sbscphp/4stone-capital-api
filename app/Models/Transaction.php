@@ -20,11 +20,11 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * TransactionService, which enforces TransactionStatusEnum::canTransitionTo().
  */
 #[Fillable([
-    'reference', 'customer_id', 'type', 'status', 'amount', 'amount_paid', 'fee', 'currency',
+    'reference', 'customer_id', 'client_account_id', 'type', 'status', 'amount', 'amount_paid', 'fee', 'currency',
     'gateway', 'gateway_reference', 'channel', 'checkout_url', 'failure_reason', 'metadata',
     'gateway_response', 'paid_at', 'completed_at', 'last_verified_at',
 ])]
-#[Hidden(['id', 'customer_id', 'gateway_response'])]
+#[Hidden(['id', 'customer_id', 'client_account_id', 'gateway_response'])]
 #[RouteKey('uuid')]
 class Transaction extends Model
 {
@@ -62,6 +62,11 @@ class Transaction extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function clientAccount(): BelongsTo
+    {
+        return $this->belongsTo(ClientAccount::class);
     }
 
     public function auditLogs(): MorphMany

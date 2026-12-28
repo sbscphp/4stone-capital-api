@@ -30,6 +30,9 @@ return new class extends Migration
             $table->timestamp('two_factor_confirmed_at')->nullable();
             $table->timestamp('last_login_at')->nullable();
             $table->string('last_login_ip', 45)->nullable();
+            $table->char('invitation_token', 64)->nullable()->unique();
+            $table->timestamp('invitation_sent_at')->nullable();
+            $table->timestamp('invitation_expires_at')->nullable();
             $table->timestamps();
             $table->softDeletes();
         });
