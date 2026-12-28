@@ -25,10 +25,8 @@ class AdminResource extends JsonResource
             'email' => $this->email,
             'phone' => $this->phone,
             'status' => $this->status->value,
-            'roles' => $this->whenLoaded('roles', fn () => $this->roles->pluck('name')),
-            'settings' => new SettingResource($this->resource),
-            'last_login_at' => $this->last_login_at,
-            'created_at' => $this->created_at,
+            'roles' => $this->whenLoaded('roles', fn() => $this->roles->pluck('name')),
+            'settings' => new SettingResource($this->resource)
         ];
     }
 }

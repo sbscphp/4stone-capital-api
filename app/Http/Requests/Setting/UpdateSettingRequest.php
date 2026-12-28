@@ -26,4 +26,13 @@ class UpdateSettingRequest extends FormRequest
             'current_password' => ['required_with:mfa', 'string', 'max:255', 'current_password:sanctum'],
         ];
     }
+
+    public function prepareForValidation(): void
+    {
+        if (filled($this->input('mfa.enabled'))) {
+            $this->merge([
+                'mfa.enabled' => filter_var($this->input('mfa.enabled'), FILTER_VALIDATE_BOOLEAN),
+            ]);
+        }
+    }
 }

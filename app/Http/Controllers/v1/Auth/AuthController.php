@@ -38,7 +38,12 @@ class AuthController extends BaseApiController
      */
     public function verifyMfa(VerifyMfaRequest $request): JsonResponse
     {
-        $login = $this->otpService->verify($request->user(), OtpPurposeEnum::LOGIN, $request->validated('code'), ip: $request->ip());
+        $login = $this->otpService->verify(
+            $request->user(),
+            OtpPurposeEnum::LOGIN,
+            $request->validated('code'),
+            ip: $request->ip()
+        );
 
         return $this->successResponse(new AccessTokenResource($login), 'Signed in');
     }

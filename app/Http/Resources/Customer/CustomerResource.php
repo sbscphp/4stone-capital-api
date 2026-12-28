@@ -29,9 +29,7 @@ class CustomerResource extends JsonResource
             'status' => $this->status->value,
             'email_verified_at' => $this->email_verified_at,
             'phone_verified_at' => $this->phone_verified_at,
-            'settings' => new SettingResource($this->resource),
-            'last_login_at' => $this->last_login_at,
-            'created_at' => $this->created_at,
+            'settings' => new SettingResource($this->resource)
         ];
     }
 }
