@@ -88,12 +88,12 @@ it('rejects an expired token, an unknown email and a token from the other audien
 it('lifts a sign-in lockout once the password is reset', function () {
     $customer = Customer::factory()->create();
     foreach (range(1, 5) as $attempt) {
-        $this->postJson('api/v1/auth/client/login', ['email' => $customer->email, 'password' => 'nope']);
+        $this->postJson('api/v1/auth/client/signin', ['email' => $customer->email, 'password' => 'nope']);
     }
 
     $this->postJson('api/v1/auth/client/password/reset', resetPayload($customer->email, Password::broker('customers')->createToken($customer)))->assertOk();
 
-    $this->postJson('api/v1/auth/client/login', ['email' => $customer->email, 'password' => 'New-Secret-123'])->assertOk();
+    $this->postJson('api/v1/auth/client/signin', ['email' => $customer->email, 'password' => 'New-Secret-123'])->assertOk();
 });
 
 it('changes the password, keeping only the current session', function (string $audience, string $model, string $broker) {
@@ -102,7 +102,7 @@ it('changes the password, keeping only the current session', function (string $a
     $current = $account->createToken('current session');
     $resetToken = Password::broker($broker)->createToken($account);
 
-    $this->withToken($current->plainTextToken)->putJson("api/v1/{$audience}/password", [
+    $this->withToken($current->plainTextToken)->putJson("api/v1/{$audience}/settings/password", [
         'current_password' => 'password', 'password' => 'New-Secret-123', 'password_confirmation' => 'New-Secret-123',
     ])->assertOk();
 
@@ -115,7 +115,7 @@ it('changes the password, keeping only the current session', function (string $a
 it('rejects an invalid password change', function (array $input, string $field) {
     $customer = Customer::factory()->create();
 
-    $this->withToken($customer->createToken('current')->plainTextToken)->putJson('api/v1/client/password', [
+    $this->withToken($customer->createToken('current')->plainTextToken)->putJson('api/v1/client/settings/password', [
         'current_password' => 'password', 'password' => 'New-Secret-123', 'password_confirmation' => 'New-Secret-123', ...$input,
     ])->assertUnprocessable()->assertJsonValidationErrors($field);
 
@@ -132,14 +132,14 @@ it('rejects an invalid password change', function (array $input, string $field) 
 it('rejects reusing the current password', function () {
     $customer = Customer::factory()->create(['password' => 'Old-Secret-123']);
 
-    $this->withToken($customer->createToken('current')->plainTextToken)->putJson('api/v1/client/password', [
+    $this->withToken($customer->createToken('current')->plainTextToken)->putJson('api/v1/client/settings/password', [
         'current_password' => 'Old-Secret-123', 'password' => 'Old-Secret-123', 'password_confirmation' => 'Old-Secret-123',
     ])->assertJsonValidationErrors('password');
 });
 
 it('allows a password change only with a token for that audience', function () {
-    $this->putJson('api/v1/client/password')->assertUnauthorized();
+    $this->putJson('api/v1/client/settings/password')->assertUnauthorized();
 
     $this->withToken(Customer::factory()->create()->createToken('current')->plainTextToken)
-        ->putJson('api/v1/admin/password')->assertForbidden();
+        ->putJson('api/v1/admin/settings/password')->assertForbidden();
 });

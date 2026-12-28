@@ -43,11 +43,20 @@ enum PermissionEnum: string
 
     case REPORTS_VIEW = 'reports.view';
     case AUDIT_LOGS_VIEW = 'audit_logs.view';
+    case SETTINGS_VIEW = 'settings.view';
     case SETTINGS_MANAGE = 'settings.manage';
 
     public function label(): string
     {
         return str($this->value)->replace(['.', '_'], ' ')->ucfirst()->toString();
+    }
+
+    /**
+     * The part before the dot, which groups permissions in the role editor.
+     */
+    public function resource(): string
+    {
+        return str($this->value)->before('.')->toString();
     }
 
     /**

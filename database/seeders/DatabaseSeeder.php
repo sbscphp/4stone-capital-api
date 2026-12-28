@@ -14,7 +14,7 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
-        $this->call(RolesAndPermissionsSeeder::class);
+        $this->call([RolesAndPermissionsSeeder::class, SystemSettingsSeeder::class]);
 
         // Demo accounts for local development only — never seeded in staging or production.
         if (! app()->isLocal()) {

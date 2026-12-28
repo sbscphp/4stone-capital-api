@@ -19,6 +19,7 @@ return new class extends Migration
             $table->uuid()->unique();
             $table->string('reference', 40)->unique();
             $table->foreignId('customer_id')->constrained()->restrictOnDelete();
+            $table->foreignId('client_account_id')->nullable()->constrained()->restrictOnDelete();
             $table->string('type')->index();
             $table->string('status')->default(TransactionStatusEnum::PENDING->value)->index();
             $table->unsignedBigInteger('amount');

@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Append-only audit trail. Rows are never updated or deleted (the model refuses), so there is
  * no updated_at and no soft delete. Actor and subject are polymorphic, without foreign keys, so a
- * log entry outlives anything it refers to.
+ * log entry outlives anything it refers to. `client_account_id` is the client account the action was
+ * about, if any: it decides which co-holders of a joint account may see the entry.
  */
 return new class extends Migration
 {
@@ -19,6 +20,7 @@ return new class extends Migration
             $table->string('event')->index();
             $table->nullableMorphs('actor');
             $table->nullableMorphs('auditable');
+            $table->unsignedBigInteger('client_account_id')->nullable()->index();
             $table->json('old_values')->nullable();
             $table->json('new_values')->nullable();
             $table->json('metadata')->nullable();

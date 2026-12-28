@@ -16,6 +16,11 @@
 - Money arrives as an **integer in kobo** (`['required', 'integer', 'min:1']`) with a `currency` field where more than NGN is possible. Never accept negative amounts. Validate dates with `date` plus `after:`/`before:` where it applies.
 - Return type: `@return array<string, ValidationRule|array<mixed>|string>`.
 
+## List requests
+
+- Every list endpoint uses `List{Entity}Request extends App\Http\Requests\BaseListRequest`, which already validates `search`, `sort`, `from`, `to`, and `per_page`. Add only the resource's own filters, in `filters()`.
+- The service applies the shared parameters with the `BaseService` helpers: `applySearch()`, `applyDateRange()`, `applySort()`, and `paginateQuery()`.
+
 ## Authorization
 
 - `authorize()` returns `true` when a route middleware or policy already covers the request. Otherwise call the policy here: `return $this->user()->can('update', $this->route('investment'));`.

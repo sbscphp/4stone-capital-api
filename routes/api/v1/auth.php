@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserTypeEnum;
+use App\Http\Controllers\v1\Admin\AdminInvitationController;
 use App\Http\Controllers\v1\Auth\AuthController;
 use App\Http\Controllers\v1\Auth\PasswordController;
 use App\Http\Controllers\v1\Otp\OtpController;
@@ -35,6 +36,7 @@ Route::prefix('auth')->name('auth.')->middleware('throttle:auth')->group(functio
         Route::post('signin', [AuthController::class, 'login'])->name('login')->defaults('userType', UserTypeEnum::ADMIN->value);
         Route::post('password/forgot', [PasswordController::class, 'forgot'])->name('password.forgot')->defaults('userType', UserTypeEnum::ADMIN->value);
         Route::post('password/reset', [PasswordController::class, 'reset'])->name('password.reset')->defaults('userType', UserTypeEnum::ADMIN->value);
+        Route::post('invitation/accept', [AdminInvitationController::class, 'accept'])->name('invitation.accept');
 
         Route::middleware(['auth:sanctum', 'user.type:admin'])->group(function () {
             Route::post('mfa/verify', [AuthController::class, 'verifyMfa'])->name('mfa.verify')->middleware('mfa.pending');

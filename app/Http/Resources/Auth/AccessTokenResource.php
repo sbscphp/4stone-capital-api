@@ -33,7 +33,7 @@ class AccessTokenResource extends JsonResource
             'token' => $token->plainTextToken,
             'token_type' => 'Bearer',
             'expires_at' => $token->accessToken->expires_at,
-            'user' => $this->unless($isMfaRequired, fn () => $account instanceof Admin ? new AdminResource($account) : new CustomerResource($account)),
+            'user' => $this->unless($isMfaRequired, fn () => $account instanceof Admin ? (new AdminResource($account))->withSettings() : new CustomerResource($account)),
         ];
     }
 }
