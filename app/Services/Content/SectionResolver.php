@@ -22,18 +22,27 @@ use Illuminate\Support\Collection;
 class SectionResolver
 {
     /**
+     * What resolve() reads. Eager load these on the versions when resolving several.
+     *
+     * @return array<int, string>
+     */
+    public static function relations(): array
+    {
+        return ['media', 'sectionTypes', ...array_map(fn (PublishableTypeEnum $type): string => "{$type->relation()}.publishedVersion", PublishableTypeEnum::linkable())];
+    }
+
+    /**
      * @return array{title: string, summary: string|null, cover_image: FileResource|null, seo: array<string, mixed>, sections: array<int, array{id: string, type: string, data: array<string, mixed>}>}
      */
     public function resolve(ContentVersion $version): array
     {
-        $relations = array_map(fn (PublishableTypeEnum $type): string => $type->relation(), PublishableTypeEnum::cases());
-        $version->loadMissing(['media', 'sectionTypes', ...array_map(fn (string $relation): string => "{$relation}.publishedVersion", $relations)]);
+        $version->loadMissing(self::relations());
 
         $types = $version->sectionTypes->keyBy('key');
         $media = $version->media->keyBy('uuid');
         $references = collect();
 
-        foreach (PublishableTypeEnum::cases() as $type) {
+        foreach (PublishableTypeEnum::linkable() as $type) {
             foreach ($version->{$type->relation()} as $content) {
                 if ($content->publishedVersion !== null) {
                     $references->put("{$type->value}:{$content->uuid}", [

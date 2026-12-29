@@ -370,7 +370,7 @@ class ContentVersionService extends BaseService
 
         $version->media()->sync(Media::query()->library()->whereIn('uuid', $uuids)->pluck('id'));
 
-        foreach (PublishableTypeEnum::cases() as $type) {
+        foreach (PublishableTypeEnum::linkable() as $type) {
             $version->{$type->relation()}()->sync($type->model()::query()->whereIn('uuid', $uuids)->pluck('id'));
         }
 

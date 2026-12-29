@@ -26,6 +26,16 @@ trait ValidatesContent
             'seo.description' => ['nullable', 'string', 'max:500'],
             'seo.image_id' => ['nullable', 'uuid', $this->isLibraryImage()],
             'seo.is_indexable' => ['boolean'],
+            ...$this->sectionRules(),
+        ];
+    }
+
+    /**
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    protected function sectionRules(): array
+    {
+        return [
             'sections' => ['sometimes', 'array', 'list', 'max:'.config('content.sections.per_page')],
             'sections.*' => ['array'],
             'sections.*.id' => ['nullable', 'uuid', 'distinct'],

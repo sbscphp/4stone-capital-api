@@ -42,6 +42,9 @@ enum AuditEventEnum: string
     case PAGE_CREATED = 'page.created';
     case PAGE_UPDATED = 'page.updated';
     case PAGE_DELETED = 'page.deleted';
+    case SITE_BLOCK_CREATED = 'site_block.created';
+    case SITE_BLOCK_UPDATED = 'site_block.updated';
+    case SITE_BLOCK_DELETED = 'site_block.deleted';
     case PRODUCT_CREATED = 'product.created';
     case PRODUCT_UPDATED = 'product.updated';
     case PRODUCT_DELETED = 'product.deleted';

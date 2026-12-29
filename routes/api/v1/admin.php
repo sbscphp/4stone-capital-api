@@ -16,6 +16,7 @@ use App\Http\Controllers\v1\Role\PermissionController;
 use App\Http\Controllers\v1\Role\RoleController;
 use App\Http\Controllers\v1\SectionType\SectionTypeController;
 use App\Http\Controllers\v1\Setting\SettingController;
+use App\Http\Controllers\v1\SiteBlock\SiteBlockController;
 use App\Http\Controllers\v1\SystemSetting\SystemSettingController;
 use Illuminate\Support\Facades\Route;
 
@@ -72,6 +73,9 @@ Route::prefix('admin')->name('admin.')
             Route::get('pages', [PageController::class, 'index'])->name('pages.index');
             Route::get('pages/{page}', [PageController::class, 'show'])->name('pages.show');
             Route::get('pages/{page}/versions', [PageController::class, 'versions'])->name('pages.versions');
+            Route::get('site-blocks', [SiteBlockController::class, 'index'])->name('site-blocks.index');
+            Route::get('site-blocks/{siteBlock}', [SiteBlockController::class, 'show'])->name('site-blocks.show');
+            Route::get('site-blocks/{siteBlock}/versions', [SiteBlockController::class, 'versions'])->name('site-blocks.versions');
         });
         Route::middleware('permission:'.PermissionEnum::CONTENT_MANAGE->value)->group(function () {
             Route::post('media', [MediaController::class, 'store'])->name('media.store');
@@ -80,6 +84,9 @@ Route::prefix('admin')->name('admin.')
             Route::post('pages', [PageController::class, 'store'])->name('pages.store');
             Route::patch('pages/{page}', [PageController::class, 'update'])->name('pages.update');
             Route::delete('pages/{page}', [PageController::class, 'destroy'])->name('pages.destroy');
+            Route::post('site-blocks', [SiteBlockController::class, 'store'])->name('site-blocks.store');
+            Route::patch('site-blocks/{siteBlock}', [SiteBlockController::class, 'update'])->name('site-blocks.update');
+            Route::delete('site-blocks/{siteBlock}', [SiteBlockController::class, 'destroy'])->name('site-blocks.destroy');
         });
         // Website files need content.view and personal documents kyc_applications.view (MediaPolicy).
         Route::post('media/{media}/download-link', [MediaController::class, 'downloadLink'])->name('media.download-link')

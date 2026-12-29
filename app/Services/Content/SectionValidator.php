@@ -116,7 +116,7 @@ class SectionValidator
         $targets = Media::query()->library()->whereIn('uuid', $uuids)->pluck('kind', 'uuid')
             ->mapWithKeys(fn (MediaKindEnum $kind, string $uuid): array => ["media:{$uuid}" => $kind->value]);
 
-        foreach (PublishableTypeEnum::cases() as $type) {
+        foreach (PublishableTypeEnum::linkable() as $type) {
             foreach ($type->model()::query()->whereIn('uuid', $uuids)->pluck('uuid') as $uuid) {
                 $targets->put("{$type->value}:{$uuid}", $type->value);
             }
@@ -160,7 +160,7 @@ class SectionValidator
                 if ($type === SectionFieldTypeEnum::LINK) {
                     $rules["{$at}.label"] = ['nullable', 'string', 'max:255'];
                     $rules["{$at}.url"] = ['nullable', 'string', 'max:2048', $this->isSafeUrl(...)];
-                    $rules["{$at}.reference"] = ['nullable', 'array', $this->pointsTo(PublishableTypeEnum::values(), $targets)];
+                    $rules["{$at}.reference"] = ['nullable', 'array', $this->pointsTo(array_column(PublishableTypeEnum::linkable(), 'value'), $targets)];
                     $rules["{$at}.opens_in_new_tab"] = ['nullable', 'boolean'];
                     $labels += ["{$at}.label" => "{$field['label']} label", "{$at}.url" => "{$field['label']} address", "{$at}.reference" => "{$field['label']} page"];
                 }

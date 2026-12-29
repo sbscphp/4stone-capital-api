@@ -117,7 +117,7 @@ class CreateSectionTypeRequest extends FormRequest
             ],
             'reference_types' => [
                 "{$at}.reference_types" => ['required', 'array', 'list', 'min:1'],
-                "{$at}.reference_types.*" => ['string', 'distinct', Rule::enum(PublishableTypeEnum::class)],
+                "{$at}.reference_types.*" => ['string', 'distinct', Rule::enum(PublishableTypeEnum::class)->only(PublishableTypeEnum::linkable())],
             ],
         };
     }

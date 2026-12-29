@@ -6,11 +6,12 @@ use App\Enums\Concerns\HasEnumHelpers;
 use App\Models\Contracts\Publishable;
 use App\Models\Page;
 use App\Models\Product;
+use App\Models\SiteBlock;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
 
 /**
- * Content that is made of sections, goes through publishing, and can be linked to from a section.
+ * Content that is made of sections and goes through publishing.
  */
 enum PublishableTypeEnum: string
 {
@@ -18,10 +19,11 @@ enum PublishableTypeEnum: string
 
     case PAGE = 'page';
     case PRODUCT = 'product';
+    case SITE_BLOCK = 'site_block';
 
     public function label(): string
     {
-        return ucfirst($this->value);
+        return str($this->value)->replace('_', ' ')->ucfirst()->toString();
     }
 
     /**
@@ -32,11 +34,22 @@ enum PublishableTypeEnum: string
         return match ($this) {
             self::PAGE => Page::class,
             self::PRODUCT => Product::class,
+            self::SITE_BLOCK => SiteBlock::class,
         };
     }
 
     /**
-     * Name of the ContentVersion relation with the content of this type that a version links to.
+     * Types a section can link to: those with a page of their own on the website.
+     *
+     * @return array<int, self>
+     */
+    public static function linkable(): array
+    {
+        return [self::PAGE, self::PRODUCT];
+    }
+
+    /**
+     * Name of the ContentVersion relation with the content of this type that a version links to. Only for linkable() types.
      */
     public function relation(): string
     {
@@ -46,7 +59,7 @@ enum PublishableTypeEnum: string
     public function viewPermission(): PermissionEnum
     {
         return match ($this) {
-            self::PAGE => PermissionEnum::CONTENT_VIEW,
+            self::PAGE, self::SITE_BLOCK => PermissionEnum::CONTENT_VIEW,
             self::PRODUCT => PermissionEnum::PRODUCTS_VIEW,
         };
     }
@@ -54,7 +67,7 @@ enum PublishableTypeEnum: string
     public function managePermission(): PermissionEnum
     {
         return match ($this) {
-            self::PAGE => PermissionEnum::CONTENT_MANAGE,
+            self::PAGE, self::SITE_BLOCK => PermissionEnum::CONTENT_MANAGE,
             self::PRODUCT => PermissionEnum::PRODUCTS_MANAGE,
         };
     }
