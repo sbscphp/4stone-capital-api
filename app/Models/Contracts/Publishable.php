@@ -21,4 +21,9 @@ interface Publishable
     public function latestVersion(): MorphOne;
 
     public function isLive(): bool;
+
+    /**
+     * Called just before the model is saved with a new live version. Set columns here if it matters.
+     */
+    public function onPublish(): void;
 }

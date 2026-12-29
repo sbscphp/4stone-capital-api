@@ -6,7 +6,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Every version of every page and product (later also articles). The public site reads only the
+ * Every version of every page, product, article and site block. The public site reads only the
  * version its content points to, so edits stay private until they are published.
  * content_usages records what a version uses, and is hence created here.
  */
@@ -25,6 +25,8 @@ return new class extends Migration
             $table->string('title');
             $table->string('summary', 500)->nullable();
             $table->uuid('cover_image_id')->nullable();
+            $table->uuid('document_id')->nullable();
+            $table->boolean('is_downloadable')->default(true);
             $table->json('seo')->nullable();
             $table->json('sections');
             $table->json('contributor_ids');

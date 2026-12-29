@@ -3,6 +3,7 @@
 namespace App\Enums;
 
 use App\Enums\Concerns\HasEnumHelpers;
+use App\Models\Article;
 use App\Models\Contracts\Publishable;
 use App\Models\Page;
 use App\Models\Product;
@@ -19,6 +20,7 @@ enum PublishableTypeEnum: string
 
     case PAGE = 'page';
     case PRODUCT = 'product';
+    case ARTICLE = 'article';
     case SITE_BLOCK = 'site_block';
 
     public function label(): string
@@ -34,6 +36,7 @@ enum PublishableTypeEnum: string
         return match ($this) {
             self::PAGE => Page::class,
             self::PRODUCT => Product::class,
+            self::ARTICLE => Article::class,
             self::SITE_BLOCK => SiteBlock::class,
         };
     }
@@ -45,7 +48,7 @@ enum PublishableTypeEnum: string
      */
     public static function linkable(): array
     {
-        return [self::PAGE, self::PRODUCT];
+        return [self::PAGE, self::PRODUCT, self::ARTICLE];
     }
 
     /**
@@ -59,7 +62,7 @@ enum PublishableTypeEnum: string
     public function viewPermission(): PermissionEnum
     {
         return match ($this) {
-            self::PAGE, self::SITE_BLOCK => PermissionEnum::CONTENT_VIEW,
+            self::PAGE, self::ARTICLE, self::SITE_BLOCK => PermissionEnum::CONTENT_VIEW,
             self::PRODUCT => PermissionEnum::PRODUCTS_VIEW,
         };
     }
@@ -67,7 +70,7 @@ enum PublishableTypeEnum: string
     public function managePermission(): PermissionEnum
     {
         return match ($this) {
-            self::PAGE, self::SITE_BLOCK => PermissionEnum::CONTENT_MANAGE,
+            self::PAGE, self::ARTICLE, self::SITE_BLOCK => PermissionEnum::CONTENT_MANAGE,
             self::PRODUCT => PermissionEnum::PRODUCTS_MANAGE,
         };
     }

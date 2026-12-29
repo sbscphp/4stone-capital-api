@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\v1\Article\PublishedArticleController;
+use App\Http\Controllers\v1\ArticleCategory\ArticleCategoryController;
 use App\Http\Controllers\v1\Content\ContentVersionController;
 use App\Http\Controllers\v1\Page\PublishedPageController;
 use App\Http\Controllers\v1\Product\PublishedProductController;
@@ -16,5 +18,8 @@ Route::middleware('throttle:api')->group(function () {
     Route::get('pages/{slug}', PublishedPageController::class)->name('pages.show');
     Route::get('products', [PublishedProductController::class, 'index'])->name('products.index');
     Route::get('products/{slug}', [PublishedProductController::class, 'show'])->name('products.show');
+    Route::get('articles', [PublishedArticleController::class, 'index'])->name('articles.index');
+    Route::get('articles/{slug}', [PublishedArticleController::class, 'show'])->name('articles.show');
+    Route::get('article-categories', [ArticleCategoryController::class, 'published'])->name('article-categories.index');
     Route::get('previews/{contentVersion}', [ContentVersionController::class, 'preview'])->name('previews.show')->middleware('signed:relative');
 });

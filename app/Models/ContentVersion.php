@@ -16,12 +16,19 @@ use Illuminate\Database\Eloquent\Relations\MorphToMany;
  * One version of the content of a page or product. It holds ids of media and other content, not copies; SectionResolver
  * turns them into what the website needs. Written only through ContentVersionService.
  */
-#[Fillable(['number', 'title', 'summary', 'cover_image_id', 'seo', 'sections', 'status', 'created_by', 'contributor_ids', 'submitted_by', 'submitted_at', 'reviewed_by', 'review_note', 'publish_at', 'published_at'])]
+#[Fillable(['number', 'title', 'summary', 'cover_image_id', 'document_id', 'is_downloadable', 'seo', 'sections', 'status', 'created_by', 'contributor_ids', 'submitted_by', 'submitted_at', 'reviewed_by', 'review_note', 'publish_at', 'published_at'])]
 #[Hidden(['id', 'contentable_id', 'created_by', 'submitted_by', 'reviewed_by', 'contributor_ids'])]
 #[RouteKey('uuid')]
 class ContentVersion extends Model
 {
     use HasUuids;
+
+    /**
+     * Mirrors the column default, so a new version has a value before it is reloaded.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['is_downloadable' => true];
 
     /**
      * @return array<int, string>
@@ -38,6 +45,7 @@ class ContentVersion extends Model
     {
         return [
             'number' => 'integer',
+            'is_downloadable' => 'boolean',
             'seo' => 'array',
             'sections' => 'array',
             'contributor_ids' => 'array',
@@ -81,6 +89,11 @@ class ContentVersion extends Model
     public function products(): MorphToMany
     {
         return $this->morphedByMany(Product::class, 'usable', 'content_usages');
+    }
+
+    public function articles(): MorphToMany
+    {
+        return $this->morphedByMany(Article::class, 'usable', 'content_usages');
     }
 
     /**

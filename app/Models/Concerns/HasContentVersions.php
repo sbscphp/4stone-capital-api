@@ -43,4 +43,6 @@ trait HasContentVersions
     {
         return $this->published_version_id !== null;
     }
+
+    public function onPublish(): void {}
 }

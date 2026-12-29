@@ -3,6 +3,8 @@
 use App\Enums\PermissionEnum;
 use App\Http\Controllers\v1\Admin\AdminController;
 use App\Http\Controllers\v1\Admin\AdminInvitationController;
+use App\Http\Controllers\v1\Article\ArticleController;
+use App\Http\Controllers\v1\ArticleCategory\ArticleCategoryController;
 use App\Http\Controllers\v1\AuditLog\AuditLogController;
 use App\Http\Controllers\v1\Auth\PasswordController;
 use App\Http\Controllers\v1\Content\ContentPublicationController;
@@ -73,6 +75,10 @@ Route::prefix('admin')->name('admin.')
             Route::get('pages', [PageController::class, 'index'])->name('pages.index');
             Route::get('pages/{page}', [PageController::class, 'show'])->name('pages.show');
             Route::get('pages/{page}/versions', [PageController::class, 'versions'])->name('pages.versions');
+            Route::get('articles', [ArticleController::class, 'index'])->name('articles.index');
+            Route::get('articles/{article}', [ArticleController::class, 'show'])->name('articles.show');
+            Route::get('articles/{article}/versions', [ArticleController::class, 'versions'])->name('articles.versions');
+            Route::get('article-categories', [ArticleCategoryController::class, 'index'])->name('article-categories.index');
             Route::get('site-blocks', [SiteBlockController::class, 'index'])->name('site-blocks.index');
             Route::get('site-blocks/{siteBlock}', [SiteBlockController::class, 'show'])->name('site-blocks.show');
             Route::get('site-blocks/{siteBlock}/versions', [SiteBlockController::class, 'versions'])->name('site-blocks.versions');
@@ -84,6 +90,12 @@ Route::prefix('admin')->name('admin.')
             Route::post('pages', [PageController::class, 'store'])->name('pages.store');
             Route::patch('pages/{page}', [PageController::class, 'update'])->name('pages.update');
             Route::delete('pages/{page}', [PageController::class, 'destroy'])->name('pages.destroy');
+            Route::post('articles', [ArticleController::class, 'store'])->name('articles.store');
+            Route::patch('articles/{article}', [ArticleController::class, 'update'])->name('articles.update');
+            Route::delete('articles/{article}', [ArticleController::class, 'destroy'])->name('articles.destroy');
+            Route::post('article-categories', [ArticleCategoryController::class, 'store'])->name('article-categories.store');
+            Route::patch('article-categories/{articleCategory}', [ArticleCategoryController::class, 'update'])->name('article-categories.update');
+            Route::delete('article-categories/{articleCategory}', [ArticleCategoryController::class, 'destroy'])->name('article-categories.destroy');
             Route::post('site-blocks', [SiteBlockController::class, 'store'])->name('site-blocks.store');
             Route::patch('site-blocks/{siteBlock}', [SiteBlockController::class, 'update'])->name('site-blocks.update');
             Route::delete('site-blocks/{siteBlock}', [SiteBlockController::class, 'destroy'])->name('site-blocks.destroy');

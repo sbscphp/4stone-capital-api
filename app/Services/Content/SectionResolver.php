@@ -32,7 +32,7 @@ class SectionResolver
     }
 
     /**
-     * @return array{title: string, summary: string|null, cover_image: FileResource|null, seo: array<string, mixed>, sections: array<int, array{id: string, type: string, data: array<string, mixed>}>}
+     * @return array{title: string, summary: string|null, cover_image: FileResource|null, document: FileResource|null, seo: array<string, mixed>, sections: array<int, array{id: string, type: string, data: array<string, mixed>}>}
      */
     public function resolve(ContentVersion $version): array
     {
@@ -59,6 +59,7 @@ class SectionResolver
             'title' => $version->title,
             'summary' => $version->summary,
             'cover_image' => self::file($media->get($version->cover_image_id ?? '')),
+            'document' => $version->is_downloadable ? self::file($media->get($version->document_id ?? '')) : null,
             'seo' => [
                 'title' => $version->seo['title'] ?? $version->title,
                 'description' => $version->seo['description'] ?? $version->summary,

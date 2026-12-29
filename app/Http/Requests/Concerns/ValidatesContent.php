@@ -20,11 +20,13 @@ trait ValidatesContent
     {
         return [
             'summary' => ['sometimes', 'nullable', 'string', 'max:500'],
-            'cover_image_id' => ['sometimes', 'nullable', 'uuid', $this->isLibraryImage()],
+            'cover_image_id' => ['sometimes', 'nullable', 'uuid', $this->isInLibrary(MediaKindEnum::IMAGE)],
+            'document_id' => ['sometimes', 'nullable', 'uuid', $this->isInLibrary(MediaKindEnum::DOCUMENT)],
+            'is_downloadable' => ['sometimes', 'required', 'boolean'],
             'seo' => ['sometimes', 'nullable', 'array'],
             'seo.title' => ['nullable', 'string', 'max:255'],
             'seo.description' => ['nullable', 'string', 'max:500'],
-            'seo.image_id' => ['nullable', 'uuid', $this->isLibraryImage()],
+            'seo.image_id' => ['nullable', 'uuid', $this->isInLibrary(MediaKindEnum::IMAGE)],
             'seo.is_indexable' => ['boolean'],
             ...$this->sectionRules(),
         ];
@@ -60,8 +62,8 @@ trait ValidatesContent
         return ['slug.regex' => 'The slug may only have lowercase letters, numbers and single hyphens, e.g. "about-us".'];
     }
 
-    private function isLibraryImage(): \Stringable
+    private function isInLibrary(MediaKindEnum $kind): \Stringable
     {
-        return Rule::exists('media', 'uuid')->where('kind', MediaKindEnum::IMAGE->value)->where('purpose', MediaPurposeEnum::CONTENT->value);
+        return Rule::exists('media', 'uuid')->where('kind', $kind->value)->where('purpose', MediaPurposeEnum::CONTENT->value);
     }
 }

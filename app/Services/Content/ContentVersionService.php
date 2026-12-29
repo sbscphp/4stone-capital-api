@@ -40,7 +40,7 @@ use Throwable;
 class ContentVersionService extends BaseService
 {
     /** What a version holds, and what may be changed in a draft. */
-    private const CONTENT = ['title', 'summary', 'cover_image_id', 'seo', 'sections'];
+    private const CONTENT = ['title', 'summary', 'cover_image_id', 'document_id', 'is_downloadable', 'seo', 'sections'];
 
     public function __construct(
         private readonly SectionValidator $sectionValidator,
@@ -68,7 +68,7 @@ class ContentVersionService extends BaseService
      * Changes the current draft, or starts one from the published (else the newest) version. Only
      * the keys in `$data` change; `sections` is replaced as a whole.
      *
-     * @param  array{title?: string, summary?: string|null, cover_image_id?: string|null, seo?: array<string, mixed>|null, sections?: array<int, array<string, mixed>>}  $data
+     * @param  array{title?: string, summary?: string|null, cover_image_id?: string|null, document_id?: string|null, is_downloadable?: bool, seo?: array<string, mixed>|null, sections?: array<int, array<string, mixed>>}  $data
      */
     public function saveDraft(Admin $actor, Model&Publishable $content, array $data): ContentVersion
     {
@@ -349,6 +349,7 @@ class ContentVersionService extends BaseService
         $content = $version->contentable;
         $content->publishedVersion()->update(['status' => ContentStatusEnum::ARCHIVED]);
         $version->fill(['status' => ContentStatusEnum::PUBLISHED, 'publish_at' => null, 'published_at' => now()])->save();
+        $content->onPublish();
         $content->forceFill(['published_version_id' => $version->getKey()])->save();
     }
 
@@ -366,7 +367,7 @@ class ContentVersionService extends BaseService
      */
     private function syncUsages(ContentVersion $version): void
     {
-        $uuids = SectionValidator::uuidsIn([$version->sections, $version->cover_image_id, $version->seo['image_id'] ?? null]);
+        $uuids = SectionValidator::uuidsIn([$version->sections, $version->cover_image_id, $version->document_id, $version->seo['image_id'] ?? null]);
 
         $version->media()->sync(Media::query()->library()->whereIn('uuid', $uuids)->pluck('id'));
 

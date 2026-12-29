@@ -28,6 +28,8 @@ class ContentVersionResource extends JsonResource
             'title' => $this->title,
             'summary' => $this->whenHas('summary'),
             'cover_image_id' => $this->whenHas('cover_image_id'),
+            'document_id' => $this->whenHas('document_id'),
+            'is_downloadable' => $this->whenHas('is_downloadable'),
             'seo' => $this->whenHas('seo'),
             'sections' => $this->whenHas('sections'),
             'media' => MediaResource::collection($this->whenLoaded('media')),

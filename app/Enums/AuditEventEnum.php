@@ -45,6 +45,12 @@ enum AuditEventEnum: string
     case SITE_BLOCK_CREATED = 'site_block.created';
     case SITE_BLOCK_UPDATED = 'site_block.updated';
     case SITE_BLOCK_DELETED = 'site_block.deleted';
+    case ARTICLE_CREATED = 'article.created';
+    case ARTICLE_UPDATED = 'article.updated';
+    case ARTICLE_DELETED = 'article.deleted';
+    case ARTICLE_CATEGORY_CREATED = 'article_category.created';
+    case ARTICLE_CATEGORY_UPDATED = 'article_category.updated';
+    case ARTICLE_CATEGORY_DELETED = 'article_category.deleted';
     case PRODUCT_CREATED = 'product.created';
     case PRODUCT_UPDATED = 'product.updated';
     case PRODUCT_DELETED = 'product.deleted';
