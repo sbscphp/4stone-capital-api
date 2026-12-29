@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AccountStatusEnum;
 use App\Enums\UserTypeEnum;
+use App\Models\Concerns\HasAvatar;
 use App\Models\Concerns\HasMfa;
 use App\Notifications\Auth\ResetPasswordNotification;
 use Carbon\CarbonInterface;
@@ -25,12 +26,12 @@ use Spatie\Permission\Traits\HasRoles;
  * Back-office staff member. Access is role/permission based (spatie, guard `admin`).
  */
 #[Fillable(['invited_by', 'first_name', 'last_name', 'email', 'phone', 'password', 'status'])]
-#[Hidden(['id', 'invited_by', 'invitation_token', 'password', 'two_factor_secret', 'two_factor_recovery_codes'])]
+#[Hidden(['id', 'avatar_id', 'invited_by', 'invitation_token', 'password', 'two_factor_secret', 'two_factor_recovery_codes'])]
 #[RouteKey('uuid')]
 class Admin extends Authenticatable
 {
     /** @use HasFactory<AdminFactory> */
-    use HasApiTokens, HasFactory, HasMfa, HasRoles, HasUuids, Notifiable, SoftDeletes;
+    use HasApiTokens, HasAvatar, HasFactory, HasMfa, HasRoles, HasUuids, Notifiable, SoftDeletes;
 
     /**
      * Spatie role/permission guard for this model.

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AccountStatusEnum;
 use App\Enums\UserTypeEnum;
+use App\Models\Concerns\HasAvatar;
 use App\Models\Concerns\HasMfa;
 use App\Notifications\Auth\ResetPasswordNotification;
 use Database\Factories\CustomerFactory;
@@ -25,12 +26,12 @@ use Laravel\Sanctum\HasApiTokens;
  * what they can reach is decided by ownership in policies and `visibleTo()` scopes.
  */
 #[Fillable(['first_name', 'middle_name', 'last_name', 'email', 'phone', 'country', 'password', 'status'])]
-#[Hidden(['id', 'password', 'two_factor_secret', 'two_factor_recovery_codes'])]
+#[Hidden(['id', 'avatar_id', 'password', 'two_factor_secret', 'two_factor_recovery_codes'])]
 #[RouteKey('uuid')]
 class Customer extends Authenticatable
 {
     /** @use HasFactory<CustomerFactory> */
-    use HasApiTokens, HasFactory, HasMfa, HasUuids, Notifiable, SoftDeletes;
+    use HasApiTokens, HasAvatar, HasFactory, HasMfa, HasUuids, Notifiable, SoftDeletes;
 
     /**
      * Mirrors the column default, so a new account has a value before it is reloaded.

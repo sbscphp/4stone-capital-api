@@ -25,11 +25,12 @@ class CustomerResource extends JsonResource
             'full_name' => $this->full_name,
             'email' => $this->email,
             'phone' => $this->phone,
+            'avatar_url' => $this->whenLoaded('avatar', fn () => $this->avatar?->url),
             'country' => $this->country,
             'status' => $this->status->value,
             'email_verified_at' => $this->email_verified_at,
             'phone_verified_at' => $this->phone_verified_at,
-            'settings' => new SettingResource($this->resource)
+            'settings' => new SettingResource($this->resource),
         ];
     }
 }

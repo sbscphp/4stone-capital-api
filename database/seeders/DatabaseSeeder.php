@@ -16,7 +16,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([RolesAndPermissionsSeeder::class, SystemSettingsSeeder::class]);
 
-        // Demo accounts for local development only — never seeded in staging or production.
+        // Demo accounts and products for local development only — never seeded in staging or production.
         if (! app()->isLocal()) {
             return;
         }
@@ -32,5 +32,7 @@ class DatabaseSeeder extends Seeder
             'last_name' => 'Customer',
             'email' => 'customer@4stone.test',
         ]);
+
+        $this->call(TestProductsSeeder::class);
     }
 }

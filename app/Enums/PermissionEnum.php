@@ -37,9 +37,11 @@ enum PermissionEnum: string
 
     case PRODUCTS_VIEW = 'products.view';
     case PRODUCTS_MANAGE = 'products.manage';
+    case PRODUCTS_LAUNCH = 'products.launch';
     case CONTENT_VIEW = 'content.view';
     case CONTENT_MANAGE = 'content.manage';
     case CONTENT_PUBLISH = 'content.publish';
+    case SECTION_TYPES_MANAGE = 'section_types.manage';
 
     case REPORTS_VIEW = 'reports.view';
     case AUDIT_LOGS_VIEW = 'audit_logs.view';

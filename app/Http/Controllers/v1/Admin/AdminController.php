@@ -38,7 +38,7 @@ class AdminController extends BaseApiController
 
     public function show(Admin $admin): JsonResponse
     {
-        return $this->successResponse(new AdminResource($admin->load(['roles', 'invitedBy']))->withSettings(false), 'Staff member retrieved');
+        return $this->successResponse(new AdminResource($admin->load(['roles', 'invitedBy', 'avatar']))->withSettings(false), 'Staff member retrieved');
     }
 
     public function update(UpdateAdminRequest $request, Admin $admin): JsonResponse

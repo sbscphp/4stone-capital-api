@@ -1,0 +1,110 @@
+<?php
+
+namespace App\Services\Content;
+
+use App\Enums\PublishableTypeEnum;
+use App\Enums\SectionFieldTypeEnum;
+use App\Http\Resources\Media\FileResource;
+use App\Models\ContentVersion;
+use App\Models\Media;
+use App\Models\SectionType;
+use Illuminate\Support\Collection;
+
+/**
+ * Turns a stored version into what the website renders: media ids become files, references become
+ * the address and title of the content. Every defined field is always present, so the frontend never
+ * checks for missing keys: an empty list is [], an unset boolean is false, anything else is null.
+ *
+ * Something that is gone or not published resolves to null, and is left out of lists.
+ *
+ * @phpstan-import-type Field from SectionType
+ */
+class SectionResolver
+{
+    /**
+     * @return array{title: string, summary: string|null, cover_image: FileResource|null, seo: array<string, mixed>, sections: array<int, array{id: string, type: string, data: array<string, mixed>}>}
+     */
+    public function resolve(ContentVersion $version): array
+    {
+        $relations = array_map(fn (PublishableTypeEnum $type): string => $type->relation(), PublishableTypeEnum::cases());
+        $version->loadMissing(['media', 'sectionTypes', ...array_map(fn (string $relation): string => "{$relation}.publishedVersion", $relations)]);
+
+        $types = $version->sectionTypes->keyBy('key');
+        $media = $version->media->keyBy('uuid');
+        $references = collect();
+
+        foreach (PublishableTypeEnum::cases() as $type) {
+            foreach ($version->{$type->relation()} as $content) {
+                if ($content->publishedVersion !== null) {
+                    $references->put("{$type->value}:{$content->uuid}", [
+                        'type' => $type->value,
+                        'id' => $content->uuid,
+                        'slug' => $content->slug,
+                        'title' => $content->publishedVersion->title,
+                    ]);
+                }
+            }
+        }
+
+        return [
+            'title' => $version->title,
+            'summary' => $version->summary,
+            'cover_image' => self::file($media->get($version->cover_image_id ?? '')),
+            'seo' => [
+                'title' => $version->seo['title'] ?? $version->title,
+                'description' => $version->seo['description'] ?? $version->summary,
+                'image' => self::file($media->get($version->seo['image_id'] ?? $version->cover_image_id ?? '')),
+                'is_indexable' => $version->seo['is_indexable'] ?? true,
+            ],
+            'sections' => collect($version->sections)
+                ->filter(fn (array $section): bool => $types->has($section['type']))
+                ->map(fn (array $section): array => [
+                    'id' => $section['id'],
+                    'type' => $section['type'],
+                    'data' => $this->fields($types->get($section['type'])->fields, $section['data'], $media, $references),
+                ])
+                ->values()->all(),
+        ];
+    }
+
+    /**
+     * @param  array<int, Field>  $fields
+     * @param  array<string, mixed>  $data
+     * @param  Collection<string, Media>  $media
+     * @param  Collection<string, array<string, string>>  $references
+     * @return array<string, mixed>
+     */
+    private function fields(array $fields, array $data, Collection $media, Collection $references): array
+    {
+        $resolved = [];
+
+        foreach ($fields as $field) {
+            $type = SectionFieldTypeEnum::from($field['type']);
+            $value = $data[$field['key']] ?? null;
+
+            $one = fn (mixed $value): mixed => $value === null ? null : match ($type) {
+                SectionFieldTypeEnum::MEDIA => self::file($media->get($value)),
+                SectionFieldTypeEnum::REFERENCE => $references->get("{$value['type']}:{$value['id']}"),
+                SectionFieldTypeEnum::LINK => [
+                    ...$value,
+                    'reference' => $value['reference'] === null ? null : $references->get("{$value['reference']['type']}:{$value['reference']['id']}"),
+                ],
+                SectionFieldTypeEnum::REPEATER => $this->fields($field['fields'], $value, $media, $references),
+                default => $value,
+            };
+
+            $resolved[$field['key']] = match (true) {
+                $type === SectionFieldTypeEnum::REPEATER, $field['is_multiple'] ?? false => array_values(array_filter(array_map($one, $value ?? []), fn (mixed $item): bool => $item !== null)),
+                $type === SectionFieldTypeEnum::BOOLEAN => (bool) $value,
+                default => $one($value),
+            };
+        }
+
+        return $resolved;
+    }
+
+    private static function file(?Media $media): ?FileResource
+    {
+        return $media === null ? null : new FileResource($media);
+    }
+}

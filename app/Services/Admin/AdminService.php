@@ -33,7 +33,7 @@ class AdminService extends BaseService
     public function paginate(array $filters): LengthAwarePaginator
     {
         $query = Admin::query()
-            ->with('roles')
+            ->with(['roles', 'avatar'])
             ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
             ->when($filters['role'] ?? null, fn (Builder $query, string $role) => $query->whereHas('roles', fn (Builder $query) => $query->where('name', $role)));
 
@@ -65,7 +65,7 @@ class AdminService extends BaseService
             $admin->syncRoles($role);
             $this->auditLogService->record(AuditEventEnum::ADMIN_INVITED, $admin, newValues: $data, actor: $actor);
 
-            return $admin->load('roles');
+            return $admin->load(['roles', 'avatar']);
         });
 
         $this->sendInvitation($admin, $token);
@@ -114,7 +114,7 @@ class AdminService extends BaseService
                 $this->auditLogService->record(AuditEventEnum::ADMIN_UPDATED, $admin, $old, $new, actor: $actor);
             }
 
-            return [$admin->load('roles'), $isReinvited];
+            return [$admin->load(['roles', 'avatar']), $isReinvited];
         });
 
         if ($isReinvited) {
@@ -158,7 +158,7 @@ class AdminService extends BaseService
                 actor: $actor,
             );
 
-            return $admin->load('roles');
+            return $admin->load(['roles', 'avatar']);
         });
     }
 
@@ -184,7 +184,7 @@ class AdminService extends BaseService
             $this->fillInvitation($admin, $token)->save();
             $this->auditLogService->record(AuditEventEnum::ADMIN_INVITATION_RESENT, $admin, actor: $actor);
 
-            return $admin->load('roles');
+            return $admin->load(['roles', 'avatar']);
         });
 
         $this->sendInvitation($admin, $token);

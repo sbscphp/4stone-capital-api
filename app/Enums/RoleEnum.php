@@ -46,6 +46,8 @@ enum RoleEnum: string
                 PermissionEnum::KYC_APPLICATIONS_VIEW,
                 PermissionEnum::KYC_APPLICATIONS_REVIEW,
                 PermissionEnum::KYC_APPLICATIONS_APPROVE,
+                PermissionEnum::PRODUCTS_VIEW,
+                PermissionEnum::PRODUCTS_LAUNCH,
                 PermissionEnum::TRANSACTIONS_VIEW,
                 PermissionEnum::WITHDRAWALS_VIEW,
                 PermissionEnum::REPORTS_VIEW,

@@ -5,8 +5,16 @@ use App\Http\Controllers\v1\Admin\AdminController;
 use App\Http\Controllers\v1\Admin\AdminInvitationController;
 use App\Http\Controllers\v1\AuditLog\AuditLogController;
 use App\Http\Controllers\v1\Auth\PasswordController;
+use App\Http\Controllers\v1\Content\ContentPublicationController;
+use App\Http\Controllers\v1\Content\ContentVersionController;
+use App\Http\Controllers\v1\Media\AvatarController;
+use App\Http\Controllers\v1\Media\MediaController;
+use App\Http\Controllers\v1\Page\PageController;
+use App\Http\Controllers\v1\Product\ProductController;
+use App\Http\Controllers\v1\Product\ProductLaunchController;
 use App\Http\Controllers\v1\Role\PermissionController;
 use App\Http\Controllers\v1\Role\RoleController;
+use App\Http\Controllers\v1\SectionType\SectionTypeController;
 use App\Http\Controllers\v1\Setting\SettingController;
 use App\Http\Controllers\v1\SystemSetting\SystemSettingController;
 use Illuminate\Support\Facades\Route;
@@ -23,6 +31,8 @@ Route::prefix('admin')->name('admin.')
         Route::get('settings', [SettingController::class, 'show'])->name('settings.show');
         Route::patch('settings', [SettingController::class, 'update'])->name('settings.update')->middleware('throttle:auth');
         Route::put('settings/password', [PasswordController::class, 'update'])->name('password.update')->middleware('throttle:auth');
+        Route::post('avatar', [AvatarController::class, 'store'])->name('avatar.store')->middleware('throttle:api');
+        Route::delete('avatar', [AvatarController::class, 'destroy'])->name('avatar.destroy');
 
         Route::middleware('permission:'.PermissionEnum::ADMINS_VIEW->value)->group(function () {
             Route::get('users', [AdminController::class, 'index'])->name('admins.index');
@@ -53,4 +63,66 @@ Route::prefix('admin')->name('admin.')
 
         Route::get('system-settings', [SystemSettingController::class, 'index'])->name('system-settings.index')->middleware('permission:'.PermissionEnum::SETTINGS_VIEW->value);
         Route::patch('system-settings', [SystemSettingController::class, 'update'])->name('system-settings.update')->middleware('permission:'.PermissionEnum::SETTINGS_MANAGE->value);
+
+        Route::middleware('permission:'.PermissionEnum::CONTENT_VIEW->value)->group(function () {
+            Route::get('media', [MediaController::class, 'index'])->name('media.index');
+            Route::get('media/{media}', [MediaController::class, 'show'])->name('media.show');
+            Route::get('section-types', [SectionTypeController::class, 'index'])->name('section-types.index');
+            Route::get('section-types/{sectionType}', [SectionTypeController::class, 'show'])->name('section-types.show');
+            Route::get('pages', [PageController::class, 'index'])->name('pages.index');
+            Route::get('pages/{page}', [PageController::class, 'show'])->name('pages.show');
+            Route::get('pages/{page}/versions', [PageController::class, 'versions'])->name('pages.versions');
+        });
+        Route::middleware('permission:'.PermissionEnum::CONTENT_MANAGE->value)->group(function () {
+            Route::post('media', [MediaController::class, 'store'])->name('media.store');
+            Route::patch('media/{media}', [MediaController::class, 'update'])->name('media.update');
+            Route::delete('media/{media}', [MediaController::class, 'destroy'])->name('media.destroy');
+            Route::post('pages', [PageController::class, 'store'])->name('pages.store');
+            Route::patch('pages/{page}', [PageController::class, 'update'])->name('pages.update');
+            Route::delete('pages/{page}', [PageController::class, 'destroy'])->name('pages.destroy');
+        });
+        // Website files need content.view and personal documents kyc_applications.view (MediaPolicy).
+        Route::post('media/{media}/download-link', [MediaController::class, 'downloadLink'])->name('media.download-link')
+            ->middleware('permission:'.PermissionEnum::CONTENT_VIEW->value.'|'.PermissionEnum::KYC_APPLICATIONS_VIEW->value);
+
+        Route::middleware('permission:'.PermissionEnum::SECTION_TYPES_MANAGE->value)->group(function () {
+            Route::post('section-types', [SectionTypeController::class, 'store'])->name('section-types.store');
+            Route::patch('section-types/{sectionType}', [SectionTypeController::class, 'update'])->name('section-types.update');
+            Route::delete('section-types/{sectionType}', [SectionTypeController::class, 'destroy'])->name('section-types.destroy');
+        });
+
+        Route::middleware('permission:'.PermissionEnum::PRODUCTS_VIEW->value.'|'.PermissionEnum::PRODUCTS_LAUNCH->value)->group(function () {
+            Route::get('products', [ProductController::class, 'index'])->name('products.index');
+            Route::get('products/{product}', [ProductController::class, 'show'])->name('products.show');
+            Route::get('products/{product}/versions', [ProductController::class, 'versions'])->name('products.versions');
+        });
+        Route::middleware('permission:'.PermissionEnum::PRODUCTS_MANAGE->value)->group(function () {
+            Route::post('products', [ProductController::class, 'store'])->name('products.store');
+            Route::patch('products/{product}', [ProductController::class, 'update'])->name('products.update');
+            Route::delete('products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+        });
+        Route::middleware('permission:'.PermissionEnum::PRODUCTS_LAUNCH->value)->group(function () {
+            Route::post('products/{product}/approve', [ProductLaunchController::class, 'approve'])->name('products.approve');
+            Route::post('products/{product}/open', [ProductLaunchController::class, 'open'])->name('products.open');
+            Route::post('products/{product}/close', [ProductLaunchController::class, 'close'])->name('products.close');
+        });
+
+        // Versions of pages and products alike: ContentVersionPolicy checks the permission of the type.
+        Route::prefix('content-versions/{contentVersion}')->name('content-versions.')->group(function () {
+            Route::middleware('permission:'.PermissionEnum::CONTENT_VIEW->value.'|'.PermissionEnum::PRODUCTS_VIEW->value)->group(function () {
+                Route::get('/', [ContentVersionController::class, 'show'])->name('show');
+                Route::post('preview-link', [ContentVersionController::class, 'previewLink'])->name('preview-link');
+            });
+            Route::middleware('permission:'.PermissionEnum::CONTENT_MANAGE->value.'|'.PermissionEnum::PRODUCTS_MANAGE->value)->group(function () {
+                Route::delete('/', [ContentVersionController::class, 'destroy'])->name('destroy');
+                Route::post('restore', [ContentVersionController::class, 'restore'])->name('restore');
+                Route::post('submit', [ContentPublicationController::class, 'submit'])->name('submit');
+                Route::post('withdraw', [ContentPublicationController::class, 'withdraw'])->name('withdraw');
+            });
+            Route::middleware('permission:'.PermissionEnum::CONTENT_PUBLISH->value)->group(function () {
+                Route::post('request-changes', [ContentPublicationController::class, 'requestChanges'])->name('request-changes');
+                Route::post('publish', [ContentPublicationController::class, 'publish'])->name('publish');
+                Route::post('unpublish', [ContentPublicationController::class, 'unpublish'])->name('unpublish');
+            });
+        });
     });
