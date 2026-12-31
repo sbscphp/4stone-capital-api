@@ -6,11 +6,12 @@ final readonly class UploadedMediaData
 {
     /**
      * @param  string  $retrievalId  path relative to the disk folder; store it, hand it to delete()
+     * @param  string|null  $url  null for a private file; see CloudinaryService::temporaryUrl()
      * @param  string  $resourceType  image|video|raw
      */
     public function __construct(
         public string $retrievalId,
-        public string $url,
+        public ?string $url,
         public string $title,
         public ?string $extension,
         public ?string $mimeType,

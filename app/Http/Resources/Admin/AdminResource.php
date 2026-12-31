@@ -39,6 +39,7 @@ class AdminResource extends JsonResource
             'full_name' => $this->full_name,
             'email' => $this->email,
             'phone' => $this->phone,
+            'avatar_url' => $this->whenLoaded('avatar', fn () => $this->avatar?->url),
             'status' => $this->status->value,
             'roles' => $this->whenLoaded('roles', fn () => $this->roles->pluck('name')),
             'invitation' => $this->when($this->status === AccountStatusEnum::PENDING, fn (): array => [

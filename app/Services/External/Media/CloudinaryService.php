@@ -4,6 +4,8 @@ namespace App\Services\External\Media;
 
 use App\Exceptions\ApiException;
 use App\Services\External\Media\Data\UploadedMediaData;
+use Carbon\CarbonInterface;
+use Cloudinary\Api\Exception\ApiError;
 use CodebarAg\FlysystemCloudinary\FlysystemCloudinaryAdapter;
 use finfo;
 use Illuminate\Contracts\Filesystem\Filesystem;
@@ -31,11 +33,72 @@ class CloudinaryService
     public const DISK = 'cloudinary';
 
     /**
+     * Cloudinary delivery type of private files. Unlike `private`, it also protects resized copies.
+     */
+    private const PRIVATE_TYPE = 'authenticated';
+
+    /**
      * @param  UploadedFile|string  $file  an upload, or a base64 string (optionally a `data:` URI)
      */
     public function upload(UploadedFile|string $file, string $directory = ''): UploadedMediaData
     {
         return is_string($file) ? $this->uploadBase64($file, $directory) : $this->uploadFile($file, $directory);
+    }
+
+    /**
+     * Store a file that can only be opened through temporaryUrl(). Its name is not used in the
+     * stored path, because names of personal documents often hold personal data.
+     */
+    public function uploadPrivate(UploadedFile $file, string $directory): UploadedMediaData
+    {
+        return $this->uploadFile($file, $directory, isPrivate: true);
+    }
+
+    /**
+     * A link to a private file that works until `$expiresAt`. Made locally, without calling Cloudinary.
+     */
+    public function temporaryUrl(string $retrievalId, string $mimeType, CarbonInterface $expiresAt): string
+    {
+        $adapter = $this->disk()->getAdapter();
+
+        if (! $adapter instanceof FlysystemCloudinaryAdapter) {
+            return $this->disk()->temporaryUrl($retrievalId, $expiresAt);
+        }
+
+        $resourceType = $this->resourceType($mimeType);
+
+        // Raw files carry their extension in the id; images need it as the format.
+        $format = $resourceType === 'raw' ? '' : (new MimeTypes)->getExtensions($mimeType)[0];
+
+        return $adapter->cloudinary->uploadApi()->privateDownloadUrl($this->publicId($retrievalId), $format, [
+            'type' => self::PRIVATE_TYPE,
+            'resource_type' => $resourceType,
+            'expires_at' => $expiresAt->getTimestamp(),
+        ]);
+    }
+
+    /**
+     * Delete a private file. The disk's own delete() only finds public ones.
+     */
+    public function deletePrivate(string $retrievalId, string $mimeType): bool
+    {
+        $adapter = $this->disk()->getAdapter();
+
+        if (! $adapter instanceof FlysystemCloudinaryAdapter) {
+            return $this->delete($retrievalId);
+        }
+
+        try {
+            $response = $adapter->cloudinary->uploadApi()->destroy($this->publicId($retrievalId), [
+                'type' => self::PRIVATE_TYPE,
+                'resource_type' => $this->resourceType($mimeType),
+                'invalidate' => true,
+            ]);
+        } catch (ApiError $exception) {
+            throw new ApiException('The media service is unavailable. Please try again.', 502, $exception);
+        }
+
+        return ($response['result'] ?? null) === 'ok';
     }
 
     /**
@@ -58,7 +121,7 @@ class CloudinaryService
         return is_string($url) && $url !== '' ? $url : $this->disk()->url($retrievalId);
     }
 
-    private function uploadFile(UploadedFile $file, string $directory): UploadedMediaData
+    private function uploadFile(UploadedFile $file, string $directory, bool $isPrivate = false): UploadedMediaData
     {
         $title = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
         $mimeType = $file->getMimeType() ?: null;
@@ -71,7 +134,7 @@ class CloudinaryService
         }
 
         try {
-            return $this->store($stream, $directory, $title, $extension, $mimeType, $file->getSize() ?: null);
+            return $this->store($stream, $directory, $title, $extension, $mimeType, $file->getSize() ?: null, $isPrivate);
         } finally {
             if (is_resource($stream)) {
                 fclose($stream);
@@ -96,21 +159,15 @@ class CloudinaryService
     /**
      * @param  string|resource  $contents
      */
-    private function store(mixed $contents, string $directory, string $title, ?string $extension, ?string $mimeType, ?int $size): UploadedMediaData
+    private function store(mixed $contents, string $directory, string $title, ?string $extension, ?string $mimeType, ?int $size, bool $isPrivate = false): UploadedMediaData
     {
-        $resourceType = match (true) {
-            $mimeType === null => 'raw',
-            str_starts_with($mimeType, 'image/') => 'image',
-            str_starts_with($mimeType, 'video/'), str_starts_with($mimeType, 'audio/') => 'video',
-            default => 'raw',
-        };
-
-        $name = (Str::slug($title) ?: 'media').'-'.Str::lower(Str::random(12));
+        $resourceType = $this->resourceType($mimeType);
+        $name = ($isPrivate ? 'private' : (Str::slug($title) ?: 'media')).'-'.Str::lower(Str::random(12));
         $path = trim($directory, '/').'/'.($resourceType === 'raw' && $extension ? "{$name}.{$extension}" : $name);
         $path = ltrim($path, '/');
 
         $stored = $this->attempt(fn (): bool => $this->disk()->put($path, $contents, [
-            'options' => ['resource_type' => $resourceType],
+            'options' => ['resource_type' => $resourceType, ...($isPrivate ? ['type' => self::PRIVATE_TYPE] : [])],
         ]));
 
         if (! $stored) {
@@ -119,13 +176,31 @@ class CloudinaryService
 
         return new UploadedMediaData(
             retrievalId: $path,
-            url: $this->url($path),
+            url: $isPrivate ? null : $this->url($path),
             title: $title,
             extension: $extension,
             mimeType: $mimeType,
             size: $size,
             resourceType: $resourceType,
         );
+    }
+
+    private function resourceType(?string $mimeType): string
+    {
+        return match (true) {
+            $mimeType === null => 'raw',
+            str_starts_with($mimeType, 'image/') => 'image',
+            str_starts_with($mimeType, 'video/'), str_starts_with($mimeType, 'audio/') => 'video',
+            default => 'raw',
+        };
+    }
+
+    /**
+     * The id Cloudinary knows the file by: ours, inside the disk's folder.
+     */
+    private function publicId(string $retrievalId): string
+    {
+        return ltrim(trim((string) config('filesystems.disks.'.self::DISK.'.folder'), '/').'/'.$retrievalId, '/');
     }
 
     /**

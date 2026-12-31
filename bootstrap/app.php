@@ -2,6 +2,7 @@
 
 use App\Exceptions\ApiException;
 use App\Http\Middleware\AssignRequestId;
+use App\Http\Middleware\CachePublicContent;
 use App\Http\Middleware\EnsureMfaPending;
 use App\Http\Middleware\EnsureMfaVerified;
 use App\Http\Middleware\EnsureUserType;
@@ -32,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'user.type' => EnsureUserType::class,
             'mfa.verified' => EnsureMfaVerified::class,
             'mfa.pending' => EnsureMfaPending::class,
+            'cache.public' => CachePublicContent::class,
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,

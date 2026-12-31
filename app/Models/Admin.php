@@ -3,7 +3,10 @@
 namespace App\Models;
 
 use App\Enums\AccountStatusEnum;
+use App\Enums\PermissionEnum;
+use App\Enums\RoleEnum;
 use App\Enums\UserTypeEnum;
+use App\Models\Concerns\HasAvatar;
 use App\Models\Concerns\HasMfa;
 use App\Notifications\Auth\ResetPasswordNotification;
 use Carbon\CarbonInterface;
@@ -11,6 +14,8 @@ use Database\Factories\AdminFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\RouteKey;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -25,12 +30,12 @@ use Spatie\Permission\Traits\HasRoles;
  * Back-office staff member. Access is role/permission based (spatie, guard `admin`).
  */
 #[Fillable(['invited_by', 'first_name', 'last_name', 'email', 'phone', 'password', 'status'])]
-#[Hidden(['id', 'invited_by', 'invitation_token', 'password', 'two_factor_secret', 'two_factor_recovery_codes'])]
+#[Hidden(['id', 'avatar_id', 'invited_by', 'invitation_token', 'password', 'two_factor_secret', 'two_factor_recovery_codes'])]
 #[RouteKey('uuid')]
 class Admin extends Authenticatable
 {
     /** @use HasFactory<AdminFactory> */
-    use HasApiTokens, HasFactory, HasMfa, HasRoles, HasUuids, Notifiable, SoftDeletes;
+    use HasApiTokens, HasAvatar, HasFactory, HasMfa, HasRoles, HasUuids, Notifiable, SoftDeletes;
 
     /**
      * Spatie role/permission guard for this model.
@@ -68,6 +73,18 @@ class Admin extends Authenticatable
             'invitation_sent_at' => 'datetime',
             'invitation_expires_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Active staff whose role grants the permission. Spatie's own permission() scope throws when the
+     * permission has not been seeded yet; this one finds nobody but super admins.
+     */
+    #[Scope]
+    protected function activeWithPermission(Builder $query, PermissionEnum $permission): void
+    {
+        $query->where('status', AccountStatusEnum::ACTIVE)->whereHas('roles', fn (Builder $query) => $query
+            ->where('name', RoleEnum::SUPER_ADMIN->value)
+            ->orWhereHas('permissions', fn (Builder $query) => $query->where('name', $permission->value)));
     }
 
     public function invitedBy(): BelongsTo

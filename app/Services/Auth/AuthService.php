@@ -113,9 +113,7 @@ class AuthService extends BaseService
             );
         });
 
-        if ($account instanceof Admin) {
-            $account->load('roles');
-        }
+        $account->load($account instanceof Admin ? ['roles', 'avatar'] : ['avatar']);
 
         return ['account' => $account, 'token' => $token];
     }
