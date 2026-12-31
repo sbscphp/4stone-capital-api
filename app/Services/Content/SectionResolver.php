@@ -5,15 +5,18 @@ namespace App\Services\Content;
 use App\Enums\PublishableTypeEnum;
 use App\Enums\SectionFieldTypeEnum;
 use App\Http\Resources\Media\FileResource;
+use App\Models\ArticleCategory;
 use App\Models\ContentVersion;
 use App\Models\Media;
 use App\Models\SectionType;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
 /**
  * Turns a stored version into what the website renders: media ids become files, references become
- * the address and title of the content. Every defined field is always present, so the frontend never
- * checks for missing keys: an empty list is [], an unset boolean is false, anything else is null.
+ * a card of the content: its address, title, summary and cover image. Every defined field is always
+ * present, so the frontend never checks for missing keys: an empty list is [], an unset boolean is
+ * false, anything else is null.
  *
  * Something that is gone or not published resolves to null, and is left out of lists.
  *
@@ -28,7 +31,7 @@ class SectionResolver
      */
     public static function relations(): array
     {
-        return ['media', 'sectionTypes', ...array_map(fn (PublishableTypeEnum $type): string => "{$type->relation()}.publishedVersion", PublishableTypeEnum::linkable())];
+        return ['media', 'sectionTypes', 'articleCategories', ...array_map(fn (PublishableTypeEnum $type): string => "{$type->relation()}.publishedVersion.coverImage", PublishableTypeEnum::linkable())];
     }
 
     /**
@@ -40,7 +43,11 @@ class SectionResolver
 
         $types = $version->sectionTypes->keyBy('key');
         $media = $version->media->keyBy('uuid');
-        $references = collect();
+        $references = $version->articleCategories->mapWithKeys(fn (ArticleCategory $category): array => ["category:{$category->uuid}" => [
+            'id' => $category->uuid,
+            'name' => $category->name,
+            'slug' => $category->slug,
+        ]])->toBase();
 
         foreach (PublishableTypeEnum::linkable() as $type) {
             foreach ($version->{$type->relation()} as $content) {
@@ -50,6 +57,8 @@ class SectionResolver
                         'id' => $content->uuid,
                         'slug' => $content->slug,
                         'title' => $content->publishedVersion->title,
+                        'summary' => $content->publishedVersion->summary,
+                        'cover_image' => self::file($content->publishedVersion->coverImage),
                     ]);
                 }
             }
@@ -81,7 +90,7 @@ class SectionResolver
      * @param  array<int, Field>  $fields
      * @param  array<string, mixed>  $data
      * @param  Collection<string, Media>  $media
-     * @param  Collection<string, array<string, string>>  $references
+     * @param  Collection<string, array<string, mixed>>  $references
      * @return array<string, mixed>
      */
     private function fields(array $fields, array $data, Collection $media, Collection $references): array
@@ -97,8 +106,12 @@ class SectionResolver
                 SectionFieldTypeEnum::REFERENCE => $references->get("{$value['type']}:{$value['id']}"),
                 SectionFieldTypeEnum::LINK => [
                     ...$value,
-                    'reference' => $value['reference'] === null ? null : $references->get("{$value['reference']['type']}:{$value['reference']['id']}"),
+                    // Without the summary and image: menus are all links and need neither.
+                    'reference' => $value['reference'] === null || ! $references->has($key = "{$value['reference']['type']}:{$value['reference']['id']}")
+                        ? null
+                        : Arr::only($references->get($key), ['type', 'id', 'slug', 'title']),
                 ],
+                SectionFieldTypeEnum::ARTICLE_CATEGORY => $references->get("category:{$value}"),
                 SectionFieldTypeEnum::REPEATER => $this->fields($field['fields'], $value, $media, $references),
                 default => $value,
             };

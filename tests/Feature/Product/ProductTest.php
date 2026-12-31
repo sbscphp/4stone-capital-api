@@ -122,7 +122,7 @@ it('can be linked to from a page', function () {
     $version = $this->postJson('api/v1/admin/pages', ['slug' => 'home', 'title' => 'Home', 'sections' => [['type' => 'list', 'data' => ['products' => [['type' => 'product', 'id' => $product->uuid]]]]]])->json('data.working_version.id');
     $this->postJson("api/v1/admin/content-versions/{$version}/publish")->assertOk();
 
-    $this->getJson('api/v1/pages/home')->assertJsonPath('data.sections.0.data.products', [['type' => 'product', 'id' => $product->uuid, 'slug' => 'money-fund', 'title' => 'Money Fund']]);
+    $this->getJson('api/v1/pages/home')->assertJsonPath('data.sections.0.data.products', [['type' => 'product', 'id' => $product->uuid, 'slug' => 'money-fund', 'title' => 'Money Fund', 'summary' => null, 'cover_image' => null]]);
 });
 
 it('seeds test products once, and never in production', function () {

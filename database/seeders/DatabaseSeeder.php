@@ -16,7 +16,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([RolesAndPermissionsSeeder::class, SystemSettingsSeeder::class, SiteBlocksSeeder::class, ArticleCategoriesSeeder::class]);
 
-        // Demo accounts and products for local development only — never seeded in staging or production.
+        // Demo accounts, products and content for local development only — never seeded in staging or production.
         if (! app()->isLocal()) {
             return;
         }
@@ -24,15 +24,15 @@ class DatabaseSeeder extends Seeder
         Admin::factory()->withRole(RoleEnum::SUPER_ADMIN)->create([
             'first_name' => 'Super',
             'last_name' => 'Admin',
-            'email' => 'admin@4stone.test',
+            'email' => 'admin.4stone@yopmail.com',
         ]);
 
         Customer::factory()->create([
             'first_name' => 'Test',
             'last_name' => 'Customer',
-            'email' => 'customer@4stone.test',
+            'email' => 'customer.4stone@yopmail.com',
         ]);
 
-        $this->call(TestProductsSeeder::class);
+        $this->call([TestProductsSeeder::class, SampleContentSeeder::class]);
     }
 }

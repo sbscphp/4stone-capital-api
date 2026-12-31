@@ -7,9 +7,11 @@ use App\Http\Controllers\v1\Article\ArticleController;
 use App\Http\Controllers\v1\ArticleCategory\ArticleCategoryController;
 use App\Http\Controllers\v1\AuditLog\AuditLogController;
 use App\Http\Controllers\v1\Auth\PasswordController;
+use App\Http\Controllers\v1\ContactMessage\ContactMessageController;
 use App\Http\Controllers\v1\Content\ContentPublicationController;
 use App\Http\Controllers\v1\Content\ContentVersionController;
 use App\Http\Controllers\v1\Media\MediaController;
+use App\Http\Controllers\v1\Notification\NotificationController;
 use App\Http\Controllers\v1\Page\PageController;
 use App\Http\Controllers\v1\Product\ProductController;
 use App\Http\Controllers\v1\Product\ProductLaunchController;
@@ -20,6 +22,7 @@ use App\Http\Controllers\v1\SectionType\SectionTypeController;
 use App\Http\Controllers\v1\Setting\SettingController;
 use App\Http\Controllers\v1\SiteBlock\SiteBlockController;
 use App\Http\Controllers\v1\SystemSetting\SystemSettingController;
+use App\Http\Controllers\v1\WaitlistEntry\WaitlistEntryController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -36,6 +39,10 @@ Route::prefix('admin')->name('admin.')
         Route::get('settings', [SettingController::class, 'show'])->name('settings.show');
         Route::patch('settings', [SettingController::class, 'update'])->name('settings.update')->middleware('throttle:auth');
         Route::put('settings/password', [PasswordController::class, 'update'])->name('password.update')->middleware('throttle:auth');
+
+        Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+        Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read')->whereUuid('notification');
 
         // Files for any use; MediaPolicy decides who may see and change each one.
         Route::get('media', [MediaController::class, 'index'])->name('media.index');
@@ -124,6 +131,23 @@ Route::prefix('admin')->name('admin.')
             Route::post('products/{product}/approve', [ProductLaunchController::class, 'approve'])->name('products.approve');
             Route::post('products/{product}/open', [ProductLaunchController::class, 'open'])->name('products.open');
             Route::post('products/{product}/close', [ProductLaunchController::class, 'close'])->name('products.close');
+        });
+
+        Route::middleware('permission:'.PermissionEnum::WAITLIST_ENTRIES_VIEW->value)->get('waitlist-entries', [WaitlistEntryController::class, 'index'])->name('waitlist-entries.index');
+        Route::middleware('permission:'.PermissionEnum::WAITLIST_ENTRIES_MANAGE->value)->group(function () {
+            Route::get('waitlist-entries/export', [WaitlistEntryController::class, 'export'])->name('waitlist-entries.export');
+            Route::delete('waitlist-entries/{waitlistEntry}', [WaitlistEntryController::class, 'destroy'])->name('waitlist-entries.destroy');
+        });
+
+        // The export comes before {contactMessage}, which would match it.
+        Route::middleware('permission:'.PermissionEnum::CONTACT_MESSAGES_MANAGE->value)->group(function () {
+            Route::get('contact-messages/export', [ContactMessageController::class, 'export'])->name('contact-messages.export');
+            Route::patch('contact-messages/{contactMessage}', [ContactMessageController::class, 'update'])->name('contact-messages.update');
+            Route::delete('contact-messages/{contactMessage}', [ContactMessageController::class, 'destroy'])->name('contact-messages.destroy');
+        });
+        Route::middleware('permission:'.PermissionEnum::CONTACT_MESSAGES_VIEW->value)->group(function () {
+            Route::get('contact-messages', [ContactMessageController::class, 'index'])->name('contact-messages.index');
+            Route::get('contact-messages/{contactMessage}', [ContactMessageController::class, 'show'])->name('contact-messages.show');
         });
 
         // Versions of pages and products alike: ContentVersionPolicy checks the permission of the type.

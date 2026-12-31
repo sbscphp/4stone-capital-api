@@ -96,6 +96,27 @@ class PageService extends BaseService
         });
     }
 
+    /**
+     * Every page the public can open, e.g. for the sitemap.
+     *
+     * @param  array{search?: string|null, from?: string|null, to?: string|null, sort?: string|null, per_page?: int|null}  $filters
+     * @return LengthAwarePaginator<int, Page>
+     */
+    public function paginatePublished(array $filters): LengthAwarePaginator
+    {
+        $search = $filters['search'] ?? null;
+
+        $query = Page::query()
+            ->whereNotNull('published_version_id')
+            ->with('publishedVersion.coverImage')
+            ->when($search, fn (Builder $query) => $query->whereHas('publishedVersion', fn (Builder $query) => $this->applySearch($query, $search, ['title', 'summary'])));
+
+        $this->applyDateRange($query, $filters);
+        $this->applySort($query, $filters, ['slug', 'created_at'], 'slug');
+
+        return $this->paginateQuery($query, $filters);
+    }
+
     public function findPublished(string $slug): Page
     {
         return Page::query()->whereNotNull('published_version_id')->where('slug', $slug)->with('publishedVersion')->firstOrFail();

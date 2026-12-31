@@ -3,6 +3,7 @@
 use App\Http\Controllers\v1\AuditLog\AuditLogController;
 use App\Http\Controllers\v1\Auth\PasswordController;
 use App\Http\Controllers\v1\Media\MediaController;
+use App\Http\Controllers\v1\Notification\NotificationController;
 use App\Http\Controllers\v1\Profile\ProfileController;
 use App\Http\Controllers\v1\Setting\SettingController;
 use Illuminate\Support\Facades\Route;
@@ -22,6 +23,10 @@ Route::prefix('client')->name('client.')
         Route::get('settings', [SettingController::class, 'show'])->name('settings.show');
         Route::patch('settings', [SettingController::class, 'update'])->name('settings.update')->middleware('throttle:auth');
         Route::put('settings/password', [PasswordController::class, 'update'])->name('password.update')->middleware('throttle:auth');
+
+        Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+        Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read')->whereUuid('notification');
 
         // Files for any use; MediaPolicy decides who may see and change each one.
         Route::get('media', [MediaController::class, 'index'])->name('media.index');

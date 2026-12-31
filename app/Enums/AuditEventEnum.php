@@ -68,6 +68,11 @@ enum AuditEventEnum: string
     case CONTENT_PUBLISHED = 'content.published';
     case CONTENT_UNPUBLISHED = 'content.unpublished';
     case CONTENT_RESTORED = 'content.restored';
+    case WAITLIST_EXPORTED = 'waitlist.exported';
+    case WAITLIST_ENTRY_DELETED = 'waitlist.entry_deleted';
+    case CONTACT_MESSAGE_UPDATED = 'contact_message.updated';
+    case CONTACT_MESSAGE_DELETED = 'contact_message.deleted';
+    case CONTACT_MESSAGES_EXPORTED = 'contact_message.exported';
     case PAYMENT_INITIALIZED = 'payment.initialized';
     case PAYMENT_INITIALIZATION_FAILED = 'payment.initialization_failed';
     case PAYMENT_VERIFIED = 'payment.verified';

@@ -15,6 +15,16 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Cache
+    |--------------------------------------------------------------------------
+    | How long replies to the website are kept. A change to live content drops them at once, so this
+    | only limits what is missed, e.g. an edit made straight in the database. 0 turns it off.
+    */
+
+    'cache_minutes' => (int) env('CONTENT_CACHE_MINUTES', 60),
+
+    /*
+    |--------------------------------------------------------------------------
     | Sections
     |--------------------------------------------------------------------------
     | Upper limits. A field's own `max` or `max_items` can only be lower. `depth` is how many

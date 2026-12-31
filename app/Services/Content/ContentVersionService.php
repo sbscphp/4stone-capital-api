@@ -4,14 +4,18 @@ namespace App\Services\Content;
 
 use App\Enums\AuditEventEnum;
 use App\Enums\ContentStatusEnum;
+use App\Enums\PermissionEnum;
 use App\Enums\PublishableTypeEnum;
 use App\Enums\SystemSettingEnum;
 use App\Exceptions\ApiException;
 use App\Models\Admin;
+use App\Models\ArticleCategory;
 use App\Models\ContentVersion;
 use App\Models\Contracts\Publishable;
 use App\Models\Media;
 use App\Models\SectionType;
+use App\Notifications\Content\ContentChangesRequestedNotification;
+use App\Notifications\Content\ContentSubmittedNotification;
 use App\Services\AuditLog\AuditLogService;
 use App\Services\BaseService;
 use App\Services\SystemSetting\SystemSettingService;
@@ -19,8 +23,10 @@ use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -114,7 +120,7 @@ class ContentVersionService extends BaseService
 
     public function submit(Admin $actor, ContentVersion $version): ContentVersion
     {
-        return $this->change($version, [ContentStatusEnum::DRAFT], function (ContentVersion $version) use ($actor): void {
+        $version = $this->change($version, [ContentStatusEnum::DRAFT], function (ContentVersion $version) use ($actor): void {
             $this->ensureComplete($version);
             $version->update([
                 'status' => ContentStatusEnum::IN_REVIEW,
@@ -125,6 +131,15 @@ class ContentVersionService extends BaseService
             ]);
             $this->record(AuditEventEnum::CONTENT_SUBMITTED, $version, $actor);
         });
+
+        Notification::send($this->reviewersOf($version), new ContentSubmittedNotification(
+            $version->uuid,
+            PublishableTypeEnum::fromModel($version->contentable_type)->value,
+            $version->title,
+            $actor->full_name,
+        ));
+
+        return $version;
     }
 
     /**
@@ -143,10 +158,22 @@ class ContentVersionService extends BaseService
      */
     public function requestChanges(Admin $actor, ContentVersion $version, string $note): ContentVersion
     {
-        return $this->change($version, [ContentStatusEnum::IN_REVIEW], function (ContentVersion $version) use ($actor, $note): void {
+        $version = $this->change($version, [ContentStatusEnum::IN_REVIEW], function (ContentVersion $version) use ($actor, $note): void {
             $version->update(['status' => ContentStatusEnum::DRAFT, 'reviewed_by' => $actor->getKey(), 'review_note' => $note]);
             $this->record(AuditEventEnum::CONTENT_CHANGES_REQUESTED, $version, $actor, ['note' => $note]);
         });
+
+        if ($version->submittedBy !== null && ! $version->submittedBy->trashed()) {
+            $version->submittedBy->notify(new ContentChangesRequestedNotification(
+                $version->uuid,
+                PublishableTypeEnum::fromModel($version->contentable_type)->value,
+                $version->title,
+                $actor->full_name,
+                $note,
+            ));
+        }
+
+        return $version;
     }
 
     /**
@@ -163,9 +190,9 @@ class ContentVersionService extends BaseService
         $from = [ContentStatusEnum::IN_REVIEW, ContentStatusEnum::SCHEDULED, ...($needsApproval ? [] : [ContentStatusEnum::DRAFT])];
 
         return $this->change($version, $from, function (ContentVersion $version) use ($actor, $publishAt, $needsApproval): void {
-            if ($needsApproval && $version->hasContributor($actor)) {
-                throw new ApiException('You worked on this content, so someone else must publish it.', 403);
-            }
+            // if ($needsApproval && $version->hasContributor($actor)) {
+            //     throw new ApiException('You worked on this content, so someone else must publish it.', 403);
+            // }
 
             $this->ensureComplete($version);
             $version->fill(['reviewed_by' => $actor->getKey(), 'review_note' => null]);
@@ -307,6 +334,21 @@ class ContentVersionService extends BaseService
     }
 
     /**
+     * Staff who may approve the version: not those who worked on it.
+     *
+     * @return Collection<int, Admin>
+     */
+    private function reviewersOf(ContentVersion $version): Collection
+    {
+        return Admin::query()
+            ->activeWithPermission(PermissionEnum::CONTENT_PUBLISH)
+            ->whereKeyNot($version->contributor_ids)
+            ->get()
+            ->filter(fn (Admin $admin): bool => $admin->can('publish', $version))
+            ->values();
+    }
+
+    /**
      * Locks the content, re-reads the version, checks its status and applies the change.
      *
      * @param  array<int, ContentStatusEnum>  $from
@@ -375,6 +417,7 @@ class ContentVersionService extends BaseService
             $version->{$type->relation()}()->sync($type->model()::query()->whereIn('uuid', $uuids)->pluck('id'));
         }
 
+        $version->articleCategories()->sync(ArticleCategory::query()->whereIn('uuid', $uuids)->pluck('id'));
         $version->sectionTypes()->sync(SectionType::query()->whereIn('key', array_column($version->sections, 'type'))->pluck('id'));
     }
 

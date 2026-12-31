@@ -19,6 +19,7 @@ enum SystemSettingEnum: string
     case ADMIN_MFA_ENABLED = 'admin_mfa_enabled';
     case CONTENT_APPROVAL_REQUIRED = 'content_approval_required';
     case CALCULATOR_DISCLAIMER = 'calculator_disclaimer';
+    case FORM_CONSENT_TEXT = 'form_consent_text';
 
     public function label(): string
     {
@@ -27,6 +28,7 @@ enum SystemSettingEnum: string
             self::ADMIN_MFA_ENABLED => 'Multi-factor authentication for staff',
             self::CONTENT_APPROVAL_REQUIRED => 'Approval before content is published',
             self::CALCULATOR_DISCLAIMER => 'Calculator disclaimer',
+            self::FORM_CONSENT_TEXT => 'Consent text of website forms',
         };
     }
 
@@ -37,6 +39,7 @@ enum SystemSettingEnum: string
             self::ADMIN_MFA_ENABLED => 'On: all staff need a code to sign in. Off: each staff member decides in their own settings.',
             self::CONTENT_APPROVAL_REQUIRED => 'On: content must be submitted for review and published by someone who did not work on it. Off: anyone who can publish may publish directly.',
             self::CALCULATOR_DISCLAIMER => 'Shown with every result of the calculators on the website.',
+            self::FORM_CONSENT_TEXT => 'What visitors agree to when they send the contact form or join a waitlist. Entries keep the wording that was agreed to.',
         };
     }
 
@@ -50,6 +53,7 @@ enum SystemSettingEnum: string
             self::ADMIN_MFA_ENABLED => (bool) config('auth.mfa.admin.always_on'),
             self::CONTENT_APPROVAL_REQUIRED => (bool) config('content.approval_required'),
             self::CALCULATOR_DISCLAIMER => (string) config('calculators.disclaimer'),
+            self::FORM_CONSENT_TEXT => (string) config('forms.consent_text'),
         };
     }
 
@@ -60,7 +64,7 @@ enum SystemSettingEnum: string
     {
         return match ($this) {
             self::CUSTOMER_MFA_ENABLED, self::ADMIN_MFA_ENABLED, self::CONTENT_APPROVAL_REQUIRED => ['boolean'],
-            self::CALCULATOR_DISCLAIMER => ['string', 'max:1000'],
+            self::CALCULATOR_DISCLAIMER, self::FORM_CONSENT_TEXT => ['string', 'max:1000'],
         };
     }
 

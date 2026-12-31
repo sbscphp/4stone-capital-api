@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\AccountStatusEnum;
+use App\Enums\PermissionEnum;
+use App\Enums\RoleEnum;
 use App\Enums\UserTypeEnum;
 use App\Models\Concerns\HasAvatar;
 use App\Models\Concerns\HasMfa;
@@ -12,6 +14,8 @@ use Database\Factories\AdminFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\RouteKey;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -69,6 +73,18 @@ class Admin extends Authenticatable
             'invitation_sent_at' => 'datetime',
             'invitation_expires_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Active staff whose role grants the permission. Spatie's own permission() scope throws when the
+     * permission has not been seeded yet; this one finds nobody but super admins.
+     */
+    #[Scope]
+    protected function activeWithPermission(Builder $query, PermissionEnum $permission): void
+    {
+        $query->where('status', AccountStatusEnum::ACTIVE)->whereHas('roles', fn (Builder $query) => $query
+            ->where('name', RoleEnum::SUPER_ADMIN->value)
+            ->orWhereHas('permissions', fn (Builder $query) => $query->where('name', $permission->value)));
     }
 
     public function invitedBy(): BelongsTo

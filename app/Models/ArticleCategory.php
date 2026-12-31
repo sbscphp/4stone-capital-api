@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FlushesPublicContent;
 use Database\Factories\ArticleCategoryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphToMany;
 
 /**
  * A part of the research hub. The website filters by its slug.
@@ -20,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class ArticleCategory extends Model
 {
     /** @use HasFactory<ArticleCategoryFactory> */
-    use HasFactory, HasUuids;
+    use FlushesPublicContent, HasFactory, HasUuids;
 
     /**
      * Mirrors the column default, so a new category has a value before it is reloaded.
@@ -43,6 +45,14 @@ class ArticleCategory extends Model
     protected function casts(): array
     {
         return ['position' => 'integer'];
+    }
+
+    /**
+     * Versions with a section that picks this category.
+     */
+    public function contentVersions(): MorphToMany
+    {
+        return $this->morphToMany(ContentVersion::class, 'usable', 'content_usages');
     }
 
     public function articles(): HasMany

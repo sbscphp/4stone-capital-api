@@ -69,6 +69,12 @@ class AppServiceProvider extends ServiceProvider
         // Apart from `api`, so moving a calculator's sliders does not use up the visitor's page loads.
         RateLimiter::for('calculators', fn (Request $request): Limit => Limit::perMinute(120)->by($request->ip()));
 
+        // Forms anyone may send: enough for a person or a small office, too little for a bot.
+        RateLimiter::for('forms', fn (Request $request): array => [
+            Limit::perMinute(5)->by('minute|'.$request->ip()),
+            Limit::perHour(30)->by('hour|'.$request->ip()),
+        ]);
+
         // Per account and IP, plus a wider per-IP limit against trying many accounts from one place.
         RateLimiter::for('auth', function (Request $request): array {
             $email = $request->input('email');

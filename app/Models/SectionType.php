@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FlushesPublicContent;
 use Database\Factories\SectionTypeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -23,7 +24,7 @@ use Illuminate\Database\Eloquent\Relations\MorphToMany;
 class SectionType extends Model
 {
     /** @use HasFactory<SectionTypeFactory> */
-    use HasFactory, HasUuids;
+    use FlushesPublicContent, HasFactory, HasUuids;
 
     /**
      * Mirrors the column default, so a new type has a value before it is reloaded.

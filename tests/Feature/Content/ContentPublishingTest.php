@@ -10,6 +10,7 @@ use App\Models\Media;
 use App\Models\Role;
 use App\Models\SectionType;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Support\Facades\Date;
 use Laravel\Sanctum\Sanctum;
 
 beforeEach(function () {
@@ -111,18 +112,18 @@ it('sends a version back with a note, after which it can be edited again', funct
 });
 
 it('publishes a scheduled version when its time comes, in any timezone', function () {
-    $this->travelTo('2027-01-10 08:00:00');
+    $this->travelTo(Date::parse('2027-01-10 08:00:00', 'UTC'));
     [$page, $version] = draftPage();
     act($version, 'publish', ['publish_at' => '2027-01-10T08:30:00+01:00'])->assertJsonValidationErrors('publish_at');
     act($version, 'publish', ['publish_at' => '2027-01-10T10:00:00+01:00'])->assertOk()->assertJsonPath('data.status', 'scheduled');
-    expect(ContentVersion::query()->sole()->publish_at->toDateTimeString())->toBe('2027-01-10 09:00:00');
+    expect(ContentVersion::query()->sole()->publish_at->utc()->toDateTimeString())->toBe('2027-01-10 09:00:00');
     $this->deleteJson("api/v1/admin/pages/{$page}")->assertUnprocessable();
 
-    $this->travelTo('2027-01-10 08:59:00');
+    $this->travelTo(Date::parse('2027-01-10 08:59:00', 'UTC'));
     $this->artisan('content:publish-scheduled')->assertSuccessful();
     $this->getJson('api/v1/pages/home')->assertNotFound();
 
-    $this->travelTo('2027-01-10 09:00:00');
+    $this->travelTo(Date::parse('2027-01-10 09:00:00', 'UTC'));
     $this->artisan('content:publish-scheduled')->expectsOutput('Published 1, failed 0')->assertSuccessful();
     $this->artisan('content:publish-scheduled')->expectsOutput('Published 0, failed 0');
     $this->getJson('api/v1/pages/home')->assertOk();

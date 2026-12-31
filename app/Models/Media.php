@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\MediaKindEnum;
+use App\Models\Concerns\FlushesPublicContent;
 use Database\Factories\MediaFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -25,7 +26,7 @@ use Illuminate\Database\Eloquent\Relations\MorphToMany;
 class Media extends Model
 {
     /** @use HasFactory<MediaFactory> */
-    use HasFactory, HasUuids;
+    use FlushesPublicContent, HasFactory, HasUuids;
 
     protected $table = 'media';
 
@@ -75,6 +76,14 @@ class Media extends Model
     public function isInLibrary(): bool
     {
         return $this->is_public && $this->uploader_type === (new Admin)->getMorphClass();
+    }
+
+    /**
+     * A new file is not used anywhere yet, and personal files never are.
+     */
+    protected function isShownToPublic(): bool
+    {
+        return ! $this->wasRecentlyCreated && $this->isInLibrary();
     }
 
     /**

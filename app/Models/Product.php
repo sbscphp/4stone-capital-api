@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ProductStatusEnum;
 use App\Enums\ProductTypeEnum;
 use App\Enums\RiskLevelEnum;
+use App\Models\Concerns\FlushesPublicContent;
 use App\Models\Concerns\HasContentVersions;
 use App\Models\Contracts\Publishable;
 use Database\Factories\ProductFactory;
@@ -27,7 +28,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Product extends Model implements Publishable
 {
     /** @use HasFactory<ProductFactory> */
-    use HasContentVersions, HasFactory, HasUuids, SoftDeletes;
+    use FlushesPublicContent, HasContentVersions, HasFactory, HasUuids, SoftDeletes;
 
     /**
      * Mirrors the column defaults, so a new product has them before it is reloaded.
@@ -57,6 +58,14 @@ class Product extends Model implements Publishable
             'status' => ProductStatusEnum::class,
             'position' => 'integer',
         ];
+    }
+
+    /**
+     * Until it opens, people can only ask to be told when it does.
+     */
+    public function isWaitlistOpen(): bool
+    {
+        return in_array($this->status, [ProductStatusEnum::DRAFT, ProductStatusEnum::APPROVED], true);
     }
 
     /**

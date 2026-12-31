@@ -59,6 +59,10 @@ enum RoleEnum: string
                 PermissionEnum::KYC_APPLICATIONS_REVIEW,
                 PermissionEnum::TRANSACTIONS_VIEW,
                 PermissionEnum::WITHDRAWALS_VIEW,
+                PermissionEnum::WAITLIST_ENTRIES_VIEW,
+                PermissionEnum::WAITLIST_ENTRIES_MANAGE,
+                PermissionEnum::CONTACT_MESSAGES_VIEW,
+                PermissionEnum::CONTACT_MESSAGES_MANAGE,
             ],
             self::OPERATIONS => [
                 PermissionEnum::CUSTOMERS_VIEW,

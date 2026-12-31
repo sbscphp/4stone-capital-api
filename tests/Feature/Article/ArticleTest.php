@@ -8,6 +8,7 @@ use App\Models\Media;
 use App\Models\SectionType;
 use Database\Seeders\ArticleCategoriesSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Support\Facades\Date;
 use Laravel\Sanctum\Sanctum;
 
 beforeEach(function () {
@@ -57,12 +58,12 @@ it('offers the PDF only while downloads are on, and that too goes through a vers
 });
 
 it('keeps the first publish date through later versions, unless staff set one', function () {
-    $this->travelTo('2027-01-10 09:00:00');
+    $this->travelTo(Date::parse('2027-01-10 09:00:00', 'UTC'));
     $article = saveArticle();
     publishVersion($article->json('data.working_version.id'));
     $uri = "api/v1/admin/articles/{$article->json('data.id')}";
 
-    $this->travelTo('2027-02-01 09:00:00');
+    $this->travelTo(Date::parse('2027-02-01 09:00:00', 'UTC'));
     publishVersion($this->patchJson($uri, ['title' => 'Corrected'])->json('data.working_version.id'));
     $this->getJson('api/v1/articles/december-letter')->assertJsonPath('data.title', 'Corrected')
         ->assertJsonPath('data.published_at', '2027-01-10T09:00:00.000000Z')->assertJsonPath('data.updated_at', '2027-02-01T09:00:00.000000Z');

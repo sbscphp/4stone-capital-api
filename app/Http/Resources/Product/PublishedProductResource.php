@@ -46,6 +46,7 @@ class PublishedProductResource extends JsonResource
             'currency' => $this->currency,
             'status' => $this->status->value,
             'is_open_for_subscription' => $this->isOpenForSubscription(),
+            'is_waitlist_open' => $this->isWaitlistOpen(),
             'title' => $this->publishedVersion->title,
             'summary' => $this->publishedVersion->summary,
             'cover_image' => $this->publishedVersion->coverImage === null ? null : new FileResource($this->publishedVersion->coverImage),

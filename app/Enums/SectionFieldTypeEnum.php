@@ -21,6 +21,7 @@ enum SectionFieldTypeEnum: string
     case LINK = 'link';
     case MEDIA = 'media';
     case REFERENCE = 'reference';
+    case ARTICLE_CATEGORY = 'article_category';
     case REPEATER = 'repeater';
 
     public function label(): string
@@ -33,7 +34,7 @@ enum SectionFieldTypeEnum: string
      */
     public function canBeMultiple(): bool
     {
-        return in_array($this, [self::SELECT, self::MEDIA, self::REFERENCE], true);
+        return in_array($this, [self::SELECT, self::MEDIA, self::REFERENCE, self::ARTICLE_CATEGORY], true);
     }
 
     /**
@@ -51,7 +52,7 @@ enum SectionFieldTypeEnum: string
             self::MEDIA => ['kinds'],
             self::REFERENCE => ['reference_types'],
             self::REPEATER => ['fields', 'min_items', 'max_items'],
-            self::BOOLEAN, self::DATE, self::LINK => [],
+            self::BOOLEAN, self::DATE, self::LINK, self::ARTICLE_CATEGORY => [],
         };
 
         return $this->canBeMultiple() ? [...$own, 'is_multiple', 'min_items', 'max_items'] : $own;

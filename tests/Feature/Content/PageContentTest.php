@@ -2,6 +2,7 @@
 
 use App\Enums\RoleEnum;
 use App\Models\Admin;
+use App\Models\ArticleCategory;
 use App\Models\Media;
 use App\Models\Page;
 use App\Models\SectionType;
@@ -63,7 +64,7 @@ it('stores ids and shows the website the real files, links and values', function
     expect($data)->toMatchArray([
         'heading' => 'Welcome', 'body' => '<p>Hi</p>', 'columns' => 3, 'is_wide' => true, 'since' => '2026-11-01', 'tone' => 'calm',
         'button' => ['label' => 'About', 'url' => null, 'reference' => $about, 'opens_in_new_tab' => false],
-        'related' => [$about],
+        'related' => [[...$about, 'summary' => null, 'cover_image' => null]],
         'note' => null, 'logos' => [],
     ])
         ->and(array_column($data['gallery'], 'url'))->toBe([$second->url, $first->url])
@@ -152,4 +153,51 @@ it('finds pages by status and by title or address', function () {
     $this->getJson('api/v1/admin/pages?status=published')->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.slug', 'company')->assertJsonPath('data.0.is_live', true);
     $this->getJson('api/v1/admin/pages?search=reach')->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.status', 'draft');
     $this->getJson('api/v1/admin/pages?search=company')->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.title', 'About us');
+});
+
+it('gives references enough for a card, but keeps links small', function () {
+    sectionType(
+        ['key' => 'picks', 'type' => 'reference', 'reference_types' => ['page'], 'is_multiple' => true],
+        ['key' => 'button', 'type' => 'link'],
+    );
+    $cover = Media::factory()->create();
+    $about = Page::factory()->published('About us')->create(['slug' => 'about']);
+    $about->publishedVersion->update(['summary' => 'Who we are', 'cover_image_id' => $cover->uuid]);
+    $reference = ['type' => 'page', 'id' => $about->uuid];
+    $version = savePage(['picks' => [$reference], 'button' => ['reference' => $reference]])->json('data.working_version.id');
+    $this->postJson("api/v1/admin/content-versions/{$version}/publish")->assertOk();
+
+    $data = $this->getJson('api/v1/pages/home')->assertOk()
+        ->assertJsonPath('data.sections.0.data.picks.0.summary', 'Who we are')
+        ->assertJsonPath('data.sections.0.data.picks.0.cover_image.url', $cover->url)
+        ->json('data.sections.0.data');
+    expect(array_keys($data['button']['reference']))->toBe(['type', 'id', 'slug', 'title']);
+});
+
+it('picks a real article category, which cannot be deleted while it is used', function () {
+    $this->postJson('api/v1/admin/pages', ['slug' => 'x', 'title' => 'X'])->assertCreated();
+    sectionType(['key' => 'category', 'type' => 'article_category', 'is_multiple' => false]);
+    $category = ArticleCategory::factory()->create(['name' => 'Newsletters', 'slug' => 'newsletters']);
+    savePage(['category' => 'newsletters'])->assertJsonValidationErrors('sections.0.data.category');
+
+    $version = savePage(['category' => $category->uuid])->assertCreated()->json('data.working_version.id');
+    $this->postJson("api/v1/admin/content-versions/{$version}/publish")->assertOk();
+    $this->getJson('api/v1/pages/home')->assertJsonPath('data.sections.0.data.category', ['id' => $category->uuid, 'name' => 'Newsletters', 'slug' => 'newsletters']);
+    $this->deleteJson("api/v1/admin/article-categories/{$category->uuid}")->assertUnprocessable()->assertJsonPath('message', 'This category is in use by: Home.');
+
+    $this->postJson("api/v1/admin/content-versions/{$version}/unpublish")->assertOk();
+    $this->deleteJson("api/v1/admin/article-categories/{$category->uuid}")->assertOk();
+});
+
+it('lists live pages only', function () {
+    Page::factory()->published('Terms')->create(['slug' => 'terms'])->publishedVersion->update(['seo' => ['is_indexable' => false]]);
+    Page::factory()->published('About us')->create(['slug' => 'about']);
+    Page::factory()->create(['slug' => 'secret']);
+    app('auth')->forgetGuards();
+
+    $this->getJson('api/v1/pages')->assertOk()->assertJsonPath('meta.total', 2)
+        ->assertJsonPath('data.0.slug', 'about')->assertJsonPath('data.0.is_indexable', true)
+        ->assertJsonPath('data.1.slug', 'terms')->assertJsonPath('data.1.is_indexable', false)
+        ->assertJsonMissingPath('data.0.sections');
+    $this->getJson('api/v1/pages?search=about')->assertJsonPath('meta.total', 1);
 });

@@ -6,6 +6,7 @@ use App\Enums\ProductStatusEnum;
 use App\Enums\ProductTypeEnum;
 use App\Enums\RiskLevelEnum;
 use App\Models\Product;
+use App\Services\Content\PublicContentCache;
 use Illuminate\Database\Seeder;
 
 /**
@@ -44,6 +45,9 @@ class TestProductsSeeder extends Seeder
             'status' => ProductStatusEnum::DRAFT,
             'position' => 2,
         ], 'A made-up mandate that is not approved yet.');
+
+        // db:seed runs without model events, which would otherwise do this.
+        app(PublicContentCache::class)->flush();
     }
 
     /**

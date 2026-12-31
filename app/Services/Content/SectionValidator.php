@@ -5,6 +5,7 @@ namespace App\Services\Content;
 use App\Enums\MediaKindEnum;
 use App\Enums\PublishableTypeEnum;
 use App\Enums\SectionFieldTypeEnum;
+use App\Models\ArticleCategory;
 use App\Models\Media;
 use App\Models\SectionType;
 use App\Supports\RichTextSanitizer;
@@ -105,16 +106,20 @@ class SectionValidator
     }
 
     /**
-     * Looks up every media file and page mentioned anywhere, in one query each.
+     * Looks up every file, category and page mentioned anywhere, in one query each.
      *
      * @param  array<int, mixed>  $sections
-     * @return Collection<string, string> "media:{uuid}" => kind and "{publishable type}:{uuid}" => type
+     * @return Collection<string, string> "media:{uuid}" => kind, "category:{uuid}" and "{publishable type}:{uuid}" => type
      */
     private function findTargets(array $sections): Collection
     {
         $uuids = self::uuidsIn($sections);
         $targets = Media::query()->library()->whereIn('uuid', $uuids)->pluck('kind', 'uuid')
             ->mapWithKeys(fn (MediaKindEnum $kind, string $uuid): array => ["media:{$uuid}" => $kind->value]);
+
+        foreach (ArticleCategory::query()->whereIn('uuid', $uuids)->pluck('uuid') as $uuid) {
+            $targets->put("category:{$uuid}", 'category');
+        }
 
         foreach (PublishableTypeEnum::linkable() as $type) {
             foreach ($type->model()::query()->whereIn('uuid', $uuids)->pluck('uuid') as $uuid) {
@@ -212,6 +217,7 @@ class SectionValidator
             SectionFieldTypeEnum::LINK => ['array:label,url,reference,opens_in_new_tab', $this->hasOneDestination($isComplete)],
             SectionFieldTypeEnum::MEDIA => [$this->isMediaOf($field['kinds'], $targets)],
             SectionFieldTypeEnum::REFERENCE => [$this->pointsTo($field['reference_types'], $targets)],
+            SectionFieldTypeEnum::ARTICLE_CATEGORY => [fn (string $attribute, mixed $value, Closure $fail) => (is_string($value) && $targets->has("category:{$value}")) || $fail('The :attribute must be the id of an existing article category.')],
             SectionFieldTypeEnum::REPEATER => ['array'],
         };
     }

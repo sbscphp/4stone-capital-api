@@ -96,6 +96,11 @@ class ContentVersion extends Model
         return $this->morphedByMany(Article::class, 'usable', 'content_usages');
     }
 
+    public function articleCategories(): MorphToMany
+    {
+        return $this->morphedByMany(ArticleCategory::class, 'usable', 'content_usages');
+    }
+
     /**
      * Linked by UUID, like the files inside the sections.
      */

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FlushesPublicContent;
 use App\Models\Concerns\HasContentVersions;
 use App\Models\Contracts\Publishable;
 use Database\Factories\SiteBlockFactory;
@@ -23,7 +24,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class SiteBlock extends Model implements Publishable
 {
     /** @use HasFactory<SiteBlockFactory> */
-    use HasContentVersions, HasFactory, HasUuids, SoftDeletes;
+    use FlushesPublicContent, HasContentVersions, HasFactory, HasUuids, SoftDeletes;
 
     /**
      * @return array<int, string>

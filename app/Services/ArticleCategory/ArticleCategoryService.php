@@ -3,6 +3,7 @@
 namespace App\Services\ArticleCategory;
 
 use App\Enums\AuditEventEnum;
+use App\Enums\ContentStatusEnum;
 use App\Exceptions\ApiException;
 use App\Models\Admin;
 use App\Models\ArticleCategory;
@@ -69,6 +70,13 @@ class ArticleCategoryService extends BaseService
                 throw new ApiException('This category has articles. Move them to another one first.', 422);
             }
 
+            $titles = $category->contentVersions()->whereIn('status', ContentStatusEnum::current())->distinct()->limit(3)->pluck('title');
+
+            if ($titles->isNotEmpty()) {
+                throw new ApiException('This category is in use by: '.$titles->implode(', ').'.', 422);
+            }
+
+            $category->contentVersions()->detach();
             $this->auditLogService->record(AuditEventEnum::ARTICLE_CATEGORY_DELETED, $category, $this->snapshot($category), actor: $actor);
             $category->delete();
         });
