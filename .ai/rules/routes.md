@@ -44,6 +44,7 @@ Route::prefix('client')->name('client.')
     });
 ```
 
+- Inside each audience file, group routes by module: a comment with the module name, then one `Route::prefix('articles')->name('articles.')->group(...)` holding all of that module's routes, with its `permission:` groups nested inside. In `public.php`, a commented block per module is enough.
 - Admin and client routes reuse the **same controllers**. A route file decides which actions each audience gets; the policy decides which records.
 - Order matters where URIs overlap: register static paths (`products/featured`) before parameterised ones (`products/{product}`).
 
