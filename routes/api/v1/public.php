@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\v1\Article\PublishedArticleController;
 use App\Http\Controllers\v1\ArticleCategory\ArticleCategoryController;
+use App\Http\Controllers\v1\Calculator\CalculatorController;
 use App\Http\Controllers\v1\Content\ContentVersionController;
 use App\Http\Controllers\v1\Page\PublishedPageController;
 use App\Http\Controllers\v1\Product\PublishedProductController;
@@ -22,4 +23,10 @@ Route::middleware('throttle:api')->group(function () {
     Route::get('articles/{slug}', [PublishedArticleController::class, 'show'])->name('articles.show');
     Route::get('article-categories', [ArticleCategoryController::class, 'published'])->name('article-categories.index');
     Route::get('previews/{contentVersion}', [ContentVersionController::class, 'preview'])->name('previews.show')->middleware('signed:relative');
+});
+
+Route::prefix('tools')->name('tools.')->middleware('throttle:calculators')->group(function () {
+    Route::get('/', [CalculatorController::class, 'options'])->name('options');
+    Route::post('investment-projection', [CalculatorController::class, 'projectInvestment'])->name('investment-projection');
+    Route::post('amortization', [CalculatorController::class, 'amortize'])->name('amortization');
 });
