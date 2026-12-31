@@ -5,7 +5,7 @@ namespace App\Enums;
 use App\Enums\Concerns\HasEnumHelpers;
 
 /**
- * What a media library file is. Accepted types are in config/media.php.
+ * What an uploaded file is. Accepted types are in config/media.php.
  */
 enum MediaKindEnum: string
 {
@@ -26,6 +26,11 @@ enum MediaKindEnum: string
     public function mimeTypes(): array
     {
         return config("media.mime_types.{$this->value}");
+    }
+
+    public function maxKilobytes(): int
+    {
+        return config("media.max_kb.{$this->value}");
     }
 
     public static function fromMimeType(?string $mimeType): ?self

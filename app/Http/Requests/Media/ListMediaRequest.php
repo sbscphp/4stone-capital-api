@@ -14,6 +14,10 @@ class ListMediaRequest extends BaseListRequest
      */
     protected function filters(): array
     {
-        return ['kind' => ['nullable', 'string', Rule::enum(MediaKindEnum::class)]];
+        return [
+            'kind' => ['nullable', 'string', Rule::enum(MediaKindEnum::class)],
+            'context' => ['nullable', 'string', 'max:50'],
+            'is_public' => ['nullable', Rule::in(['true', 'false', '1', '0'])],
+        ];
     }
 }

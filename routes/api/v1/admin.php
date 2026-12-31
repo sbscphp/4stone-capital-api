@@ -9,11 +9,11 @@ use App\Http\Controllers\v1\AuditLog\AuditLogController;
 use App\Http\Controllers\v1\Auth\PasswordController;
 use App\Http\Controllers\v1\Content\ContentPublicationController;
 use App\Http\Controllers\v1\Content\ContentVersionController;
-use App\Http\Controllers\v1\Media\AvatarController;
 use App\Http\Controllers\v1\Media\MediaController;
 use App\Http\Controllers\v1\Page\PageController;
 use App\Http\Controllers\v1\Product\ProductController;
 use App\Http\Controllers\v1\Product\ProductLaunchController;
+use App\Http\Controllers\v1\Profile\ProfileController;
 use App\Http\Controllers\v1\Role\PermissionController;
 use App\Http\Controllers\v1\Role\RoleController;
 use App\Http\Controllers\v1\SectionType\SectionTypeController;
@@ -31,11 +31,19 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('admin')->name('admin.')
     ->middleware(['auth:sanctum', 'user.type:admin', 'mfa.verified'])
     ->group(function () {
+        Route::get('profile', [ProfileController::class, 'show'])->name('profile.show');
+        Route::patch('profile', [ProfileController::class, 'update'])->name('profile.update')->middleware('throttle:api');
         Route::get('settings', [SettingController::class, 'show'])->name('settings.show');
         Route::patch('settings', [SettingController::class, 'update'])->name('settings.update')->middleware('throttle:auth');
         Route::put('settings/password', [PasswordController::class, 'update'])->name('password.update')->middleware('throttle:auth');
-        Route::post('avatar', [AvatarController::class, 'store'])->name('avatar.store')->middleware('throttle:api');
-        Route::delete('avatar', [AvatarController::class, 'destroy'])->name('avatar.destroy');
+
+        // Files for any use; MediaPolicy decides who may see and change each one.
+        Route::get('media', [MediaController::class, 'index'])->name('media.index');
+        Route::post('media', [MediaController::class, 'store'])->name('media.store')->middleware('throttle:api');
+        Route::get('media/{media}', [MediaController::class, 'show'])->name('media.show');
+        Route::patch('media/{media}', [MediaController::class, 'update'])->name('media.update');
+        Route::delete('media/{media}', [MediaController::class, 'destroy'])->name('media.destroy');
+        Route::post('media/{media}/download-link', [MediaController::class, 'downloadLink'])->name('media.download-link');
 
         Route::middleware('permission:'.PermissionEnum::ADMINS_VIEW->value)->group(function () {
             Route::get('users', [AdminController::class, 'index'])->name('admins.index');
@@ -68,8 +76,6 @@ Route::prefix('admin')->name('admin.')
         Route::patch('system-settings', [SystemSettingController::class, 'update'])->name('system-settings.update')->middleware('permission:'.PermissionEnum::SETTINGS_MANAGE->value);
 
         Route::middleware('permission:'.PermissionEnum::CONTENT_VIEW->value)->group(function () {
-            Route::get('media', [MediaController::class, 'index'])->name('media.index');
-            Route::get('media/{media}', [MediaController::class, 'show'])->name('media.show');
             Route::get('section-types', [SectionTypeController::class, 'index'])->name('section-types.index');
             Route::get('section-types/{sectionType}', [SectionTypeController::class, 'show'])->name('section-types.show');
             Route::get('pages', [PageController::class, 'index'])->name('pages.index');
@@ -84,9 +90,6 @@ Route::prefix('admin')->name('admin.')
             Route::get('site-blocks/{siteBlock}/versions', [SiteBlockController::class, 'versions'])->name('site-blocks.versions');
         });
         Route::middleware('permission:'.PermissionEnum::CONTENT_MANAGE->value)->group(function () {
-            Route::post('media', [MediaController::class, 'store'])->name('media.store');
-            Route::patch('media/{media}', [MediaController::class, 'update'])->name('media.update');
-            Route::delete('media/{media}', [MediaController::class, 'destroy'])->name('media.destroy');
             Route::post('pages', [PageController::class, 'store'])->name('pages.store');
             Route::patch('pages/{page}', [PageController::class, 'update'])->name('pages.update');
             Route::delete('pages/{page}', [PageController::class, 'destroy'])->name('pages.destroy');
@@ -100,9 +103,6 @@ Route::prefix('admin')->name('admin.')
             Route::patch('site-blocks/{siteBlock}', [SiteBlockController::class, 'update'])->name('site-blocks.update');
             Route::delete('site-blocks/{siteBlock}', [SiteBlockController::class, 'destroy'])->name('site-blocks.destroy');
         });
-        // Website files need content.view and personal documents kyc_applications.view (MediaPolicy).
-        Route::post('media/{media}/download-link', [MediaController::class, 'downloadLink'])->name('media.download-link')
-            ->middleware('permission:'.PermissionEnum::CONTENT_VIEW->value.'|'.PermissionEnum::KYC_APPLICATIONS_VIEW->value);
 
         Route::middleware('permission:'.PermissionEnum::SECTION_TYPES_MANAGE->value)->group(function () {
             Route::post('section-types', [SectionTypeController::class, 'store'])->name('section-types.store');

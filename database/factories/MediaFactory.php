@@ -3,12 +3,14 @@
 namespace Database\Factories;
 
 use App\Enums\MediaKindEnum;
-use App\Enums\MediaPurposeEnum;
+use App\Models\Admin;
 use App\Models\Customer;
 use App\Models\Media;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
+ * A public image in the library.
+ *
  * @extends Factory<Media>
  */
 class MediaFactory extends Factory
@@ -21,7 +23,9 @@ class MediaFactory extends Factory
         $name = fake()->unique()->slug(3);
 
         return [
-            'purpose' => MediaPurposeEnum::CONTENT,
+            'uploader_type' => (new Admin)->getMorphClass(),
+            'uploader_id' => Admin::factory(),
+            'is_public' => true,
             'kind' => MediaKindEnum::IMAGE,
             'title' => $name,
             'alt_text' => fake()->sentence(),
@@ -35,11 +39,11 @@ class MediaFactory extends Factory
     }
 
     /**
-     * An onboarding document of this customer.
+     * A document only its uploader, and staff who view KYC, may open.
      */
-    public function onboarding(Customer $customer): static
+    public function privateOf(Admin|Customer $uploader): static
     {
-        return $this->document()->for($customer, 'uploader')->state(fn (): array => ['purpose' => MediaPurposeEnum::ONBOARDING_DOCUMENT, 'url' => null]);
+        return $this->document()->for($uploader, 'uploader')->state(fn (): array => ['is_public' => false, 'url' => null]);
     }
 
     public function document(): static

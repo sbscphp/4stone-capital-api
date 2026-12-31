@@ -2,8 +2,7 @@
 
 namespace App\Http\Resources\Auth;
 
-use App\Http\Resources\Admin\AdminResource;
-use App\Http\Resources\Customer\CustomerResource;
+use App\Http\Resources\Profile\ProfileResource;
 use App\Models\Admin;
 use App\Models\Customer;
 use App\Services\Auth\AuthService;
@@ -33,7 +32,7 @@ class AccessTokenResource extends JsonResource
             'token' => $token->plainTextToken,
             'token_type' => 'Bearer',
             'expires_at' => $token->accessToken->expires_at,
-            'user' => $this->unless($isMfaRequired, fn () => $account instanceof Admin ? (new AdminResource($account))->withSettings() : new CustomerResource($account)),
+            'user' => $this->unless($isMfaRequired, fn () => new ProfileResource($account)),
         ];
     }
 }

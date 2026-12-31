@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\MediaKindEnum;
-use App\Enums\MediaPurposeEnum;
 use Database\Factories\MediaFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -17,10 +16,10 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 
 /**
- * A file uploaded by an admin or a customer. `purpose` decides who may see it (MediaPolicy). `url` is
- * stored because looking it up calls Cloudinary; private files have none.
+ * A file uploaded by an admin or a customer. Who may see it is in MediaPolicy. `url`
+ * is stored because looking it up calls Cloudinary; private files have none.
  */
-#[Fillable(['purpose', 'kind', 'title', 'alt_text', 'retrieval_id', 'url', 'mime_type', 'size', 'width', 'height'])]
+#[Fillable(['is_public', 'context', 'kind', 'title', 'alt_text', 'retrieval_id', 'url', 'mime_type', 'size', 'width', 'height'])]
 #[Hidden(['id', 'uploader_type', 'uploader_id', 'retrieval_id'])]
 #[RouteKey('uuid')]
 class Media extends Model
@@ -44,7 +43,7 @@ class Media extends Model
     protected function casts(): array
     {
         return [
-            'purpose' => MediaPurposeEnum::class,
+            'is_public' => 'boolean',
             'kind' => MediaKindEnum::class,
             'size' => 'integer',
             'width' => 'integer',
@@ -65,31 +64,38 @@ class Media extends Model
         return $this->uploader_type === $account->getMorphClass() && $this->uploader_id === $account->getKey();
     }
 
+    public function isFromCustomer(): bool
+    {
+        return $this->uploader_type === (new Customer)->getMorphClass();
+    }
+
     /**
-     * Website files. Anything that puts media on the website must use this, or a customer's
-     * document could be published by its id.
+     * Whether staff may put it on the website; the same test as library().
+     */
+    public function isInLibrary(): bool
+    {
+        return $this->is_public && $this->uploader_type === (new Admin)->getMorphClass();
+    }
+
+    /**
+     * Public files of staff. Anything that puts media on the website must use this, or a customer's
+     * file could be published by its id.
      */
     #[Scope]
     protected function library(Builder $query): void
     {
-        $query->where('purpose', MediaPurposeEnum::CONTENT);
+        $query->where('is_public', true)->where('uploader_type', (new Admin)->getMorphClass());
     }
 
     /**
-     * Staff list the website library; customers list the documents they sent.
+     * Everyone lists their own files; staff also see the library.
      */
     #[Scope]
     protected function visibleTo(Builder $query, Admin|Customer $actor): void
     {
-        if ($actor instanceof Admin) {
-            $query->library();
-
-            return;
-        }
-
-        $query->where('purpose', MediaPurposeEnum::ONBOARDING_DOCUMENT)
-            ->where('uploader_type', $actor->getMorphClass())
-            ->where('uploader_id', $actor->getKey());
+        $query->where(fn (Builder $query) => $query
+            ->whereMorphedTo('uploader', $actor)
+            ->when($actor instanceof Admin, fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query->library())));
     }
 
     public function contentVersions(): MorphToMany

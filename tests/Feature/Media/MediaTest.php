@@ -19,9 +19,9 @@ beforeEach(function () {
 });
 
 it('uploads an image, then changes and deletes it, and audits each step', function () {
-    $id = $this->postJson('api/v1/admin/media', ['file' => UploadedFile::fake()->image('Team photo.jpg', 640, 480), 'alt_text' => 'Our team'])
+    $id = $this->postJson('api/v1/admin/media', ['file' => UploadedFile::fake()->image('Team photo.jpg', 640, 480), 'is_public' => 'true', 'context' => 'team_page', 'alt_text' => 'Our team'])
         ->assertCreated()
-        ->assertJsonPath('data.kind', 'image')->assertJsonPath('data.title', 'Team photo')->assertJsonPath('data.alt_text', 'Our team')
+        ->assertJsonPath('data.kind', 'image')->assertJsonPath('data.is_public', true)->assertJsonPath('data.context', 'team_page')->assertJsonPath('data.title', 'Team photo')->assertJsonPath('data.alt_text', 'Our team')
         ->assertJsonPath('data.width', 640)->assertJsonPath('data.height', 480)
         ->json('data.id');
     $path = Media::query()->sole()->retrieval_id;
@@ -46,7 +46,7 @@ it('rejects files that are not accepted', function (Closure $file) {
 
         return new UploadedFile($path, 'a.jpg', 'image/jpeg', test: true);
     }],
-    'image over the image limit but under the video limit' => [fn () => UploadedFile::fake()->image('a.jpg')->size(6000)],
+    'image over the image limit but under the video limit' => [fn () => UploadedFile::fake()->image('a.jpg')->size(11000)],
     'no file' => [fn () => null],
 ]);
 
@@ -75,10 +75,20 @@ it('filters the library', function () {
     $this->getJson('api/v1/admin/media?search=office')->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.title', 'Office');
 });
 
-it('lets the auditor look but not change', function () {
-    $media = Media::factory()->create();
-    Sanctum::actingAs(Admin::factory()->withRole(RoleEnum::AUDITOR)->create(), ['*']);
+it('needs no content permission to upload and manage your own files', function () {
+    $library = Media::factory()->create();
+    Sanctum::actingAs(Admin::factory()->withRole(RoleEnum::OPERATIONS)->create(), ['*']);
 
-    $this->getJson("api/v1/admin/media/{$media->uuid}")->assertOk();
-    $this->deleteJson("api/v1/admin/media/{$media->uuid}")->assertForbidden();
+    $id = $this->postJson('api/v1/admin/media', ['file' => UploadedFile::fake()->image('receipt.jpg'), 'context' => 'reconciliation'])
+        ->assertCreated()->assertJsonPath('data.is_public', false)->assertJsonPath('data.url', null)->json('data.id');
+    $this->getJson('api/v1/admin/media')->assertJsonPath('meta.total', 2);
+    $this->getJson('api/v1/admin/media?context=reconciliation&is_public=false')->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $id);
+    $this->postJson("api/v1/admin/media/{$id}/download-link")->assertOk();
+    $this->patchJson("api/v1/admin/media/{$id}", ['context' => 'Not valid'])->assertJsonValidationErrors('context');
+    $this->deleteJson("api/v1/admin/media/{$id}")->assertOk();
+
+    // Someone else's library file: look, but not change.
+    $this->getJson("api/v1/admin/media/{$library->uuid}")->assertOk();
+    $this->patchJson("api/v1/admin/media/{$library->uuid}", ['title' => 'Mine'])->assertForbidden();
+    $this->deleteJson("api/v1/admin/media/{$library->uuid}")->assertForbidden();
 });

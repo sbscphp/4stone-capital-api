@@ -6,7 +6,7 @@ use App\Models\Media;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Profile photo of an admin or customer. Set and removed through AvatarService.
+ * Profile photo of an admin or customer. Set through ProfileService.
  */
 trait HasAvatar
 {

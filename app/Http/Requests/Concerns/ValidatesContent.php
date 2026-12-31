@@ -3,8 +3,9 @@
 namespace App\Http\Requests\Concerns;
 
 use App\Enums\MediaKindEnum;
-use App\Enums\MediaPurposeEnum;
+use App\Models\Media;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Validation\Rule;
 
 /**
@@ -64,6 +65,6 @@ trait ValidatesContent
 
     private function isInLibrary(MediaKindEnum $kind): \Stringable
     {
-        return Rule::exists('media', 'uuid')->where('kind', $kind->value)->where('purpose', MediaPurposeEnum::CONTENT->value);
+        return Rule::exists('media', 'uuid')->where(fn (Builder $query) => $query->where('kind', $kind->value)->whereIn('id', Media::query()->library()->select('id')));
     }
 }

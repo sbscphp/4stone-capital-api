@@ -20,7 +20,8 @@ class MediaResource extends JsonResource
     {
         return [
             'id' => $this->uuid,
-            'purpose' => $this->purpose->value,
+            'is_public' => $this->is_public,
+            'context' => $this->context,
             'kind' => $this->kind->value,
             'title' => $this->title,
             'alt_text' => $this->alt_text,

@@ -5,8 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Every uploaded file: website content, avatars and onboarding documents. `purpose` decides who may
- * see it. `url` is empty for private files, which are opened through links that expire.
+ * Every uploaded file, whatever it is for. `url` is empty for private files, which are opened through
+ * links that expire. `context` is a free label to file and filter by.
  */
 return new class extends Migration
 {
@@ -16,7 +16,8 @@ return new class extends Migration
             $table->id();
             $table->uuid()->unique();
             $table->nullableMorphs('uploader');
-            $table->string('purpose');
+            $table->boolean('is_public')->default(true);
+            $table->string('context', 50)->nullable()->index();
             $table->string('kind');
             $table->string('title');
             $table->string('alt_text')->nullable();
@@ -28,7 +29,7 @@ return new class extends Migration
             $table->unsignedInteger('height')->nullable();
             $table->timestamps();
 
-            $table->index(['purpose', 'kind']);
+            $table->index(['is_public', 'kind']);
         });
     }
 

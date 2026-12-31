@@ -1,7 +1,6 @@
 <?php
 
 use App\Enums\AuditEventEnum;
-use App\Enums\MediaPurposeEnum;
 use App\Enums\RoleEnum;
 use App\Models\Admin;
 use App\Models\AuditLog;
@@ -20,14 +19,14 @@ beforeEach(function () {
     $this->customer = Customer::factory()->create();
 });
 
-it('lets a customer send an onboarding document that has no public address', function () {
+it('keeps a file private unless told otherwise', function () {
     Sanctum::actingAs($this->customer, ['*']);
 
-    $id = $this->postJson('api/v1/client/media', ['file' => UploadedFile::fake()->create('Ada Obi passport.pdf', 100, 'application/pdf'), 'purpose' => 'content'])
-        ->assertCreated()->assertJsonPath('data.purpose', 'onboarding_document')->assertJsonPath('data.title', 'Ada Obi passport')->assertJsonPath('data.url', null)
+    $id = $this->postJson('api/v1/client/media', ['file' => UploadedFile::fake()->create('Ada Obi passport.pdf', 100, 'application/pdf'), 'context' => 'onboarding'])
+        ->assertCreated()->assertJsonPath('data.is_public', false)->assertJsonPath('data.context', 'onboarding')->assertJsonPath('data.title', 'Ada Obi passport')->assertJsonPath('data.url', null)
         ->json('data.id');
     $media = Media::query()->sole();
-    expect($media->isUploadedBy($this->customer))->toBeTrue()->and($media->retrieval_id)->toStartWith('kyc/')->not->toContain('ada');
+    expect($media->isUploadedBy($this->customer))->toBeTrue()->and($media->retrieval_id)->toStartWith('media/private/')->not->toContain('ada');
 
     $this->travelTo(now()->startOfSecond());
     $link = $this->postJson("api/v1/client/media/{$id}/download-link")->assertOk();
@@ -43,7 +42,7 @@ it('lets a customer send an onboarding document that has no public address', fun
 });
 
 it('hides a document from other customers', function () {
-    $media = Media::factory()->onboarding($this->customer)->create();
+    $media = Media::factory()->privateOf($this->customer)->create();
     Sanctum::actingAs(Customer::factory()->create(), ['*']);
 
     $this->getJson('api/v1/client/media')->assertJsonPath('meta.total', 0);
@@ -53,8 +52,16 @@ it('hides a document from other customers', function () {
     $this->deleteJson("api/v1/client/media/{$media->uuid}")->assertNotFound();
 });
 
-it('opens a document to staff who review KYC, and to no other staff', function () {
-    $media = Media::factory()->onboarding($this->customer)->create();
+it('hides a private file of staff from their colleagues', function () {
+    $media = Media::factory()->privateOf(Admin::factory()->create())->create();
+    Sanctum::actingAs(Admin::factory()->withRole(RoleEnum::COMPLIANCE_OFFICER)->create(), ['*']);
+
+    $this->getJson('api/v1/admin/media')->assertJsonPath('meta.total', 0);
+    $this->postJson("api/v1/admin/media/{$media->uuid}/download-link")->assertNotFound();
+});
+
+it('opens a customer document to staff who review KYC, and to no other staff', function () {
+    $media = Media::factory()->privateOf($this->customer)->create();
 
     Sanctum::actingAs(Admin::factory()->withRole(RoleEnum::CONTENT_EDITOR)->create(), ['*']);
     $this->getJson('api/v1/admin/media')->assertJsonPath('meta.total', 0);
@@ -70,7 +77,7 @@ it('opens a document to staff who review KYC, and to no other staff', function (
 });
 
 it('does not let even a super admin change or delete what a customer sent', function () {
-    $media = Media::factory()->onboarding($this->customer)->create();
+    $media = Media::factory()->privateOf($this->customer)->create();
     Sanctum::actingAs(Admin::factory()->withRole(RoleEnum::SUPER_ADMIN)->create(), ['*']);
 
     $this->patchJson("api/v1/admin/media/{$media->uuid}", ['title' => 'Changed'])->assertForbidden();
@@ -80,42 +87,13 @@ it('does not let even a super admin change or delete what a customer sent', func
 
 it('never lets a personal file onto the website', function () {
     SectionType::factory()->create(['key' => 'files', 'fields' => [['key' => 'file', 'type' => 'media', 'label' => 'File', 'is_required' => false, 'kinds' => ['image', 'document'], 'is_multiple' => false]]]);
-    $document = Media::factory()->onboarding($this->customer)->create();
-    $avatar = Media::factory()->for($this->customer, 'uploader')->create(['purpose' => MediaPurposeEnum::AVATAR]);
+    $document = Media::factory()->privateOf($this->customer)->create();
+    $avatar = Media::factory()->for($this->customer, 'uploader')->create();
     Sanctum::actingAs(Admin::factory()->withRole(RoleEnum::SUPER_ADMIN)->create(), ['*']);
 
     $this->postJson('api/v1/admin/pages', ['slug' => 'a', 'title' => 'A', 'sections' => [['type' => 'files', 'data' => ['file' => $document->uuid]]]])->assertJsonValidationErrors('sections.0.data.file');
     $this->postJson('api/v1/admin/pages', ['slug' => 'a', 'title' => 'A', 'cover_image_id' => $avatar->uuid, 'seo' => ['image_id' => $avatar->uuid]])->assertJsonValidationErrors(['cover_image_id', 'seo.image_id']);
 });
-
-it('sets, replaces and removes the photo of either kind of user', function (string $audience, string $model) {
-    $account = $model::factory()->create();
-    Sanctum::actingAs($account, ['*']);
-    $upload = fn () => $this->postJson("api/v1/{$audience}/avatar", ['file' => UploadedFile::fake()->image('me.png')])->assertCreated()->assertJsonPath('data.purpose', 'avatar');
-
-    $upload();
-    $first = Media::query()->sole();
-    $upload();
-    $second = Media::query()->sole();
-    expect($second->is($first))->toBeFalse()->and($account->fresh()->avatar->is($second))->toBeTrue();
-    Storage::disk('cloudinary')->assertMissing($first->retrieval_id);
-
-    config(['auth.mfa.admin.always_on' => false, 'auth.mfa.customer.always_on' => false]);
-    $this->postJson("api/v1/auth/{$audience}/signin", ['email' => $account->email, 'password' => 'password'])->assertOk()->assertJsonPath('data.user.avatar_url', $second->url);
-
-    $this->deleteJson("api/v1/{$audience}/avatar")->assertOk();
-    expect(Media::query()->count())->toBe(0)->and($account->fresh()->avatar_id)->toBeNull();
-})->with(['customer' => ['client', Customer::class], 'admin' => ['admin', Admin::class]]);
-
-it('accepts only what each purpose allows', function (string $uri, Closure $file) {
-    Sanctum::actingAs($this->customer, ['*']);
-
-    $this->postJson("api/v1/client/{$uri}", ['file' => $file()])->assertJsonValidationErrors('file');
-})->with([
-    'document as a photo' => ['avatar', fn () => UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')],
-    'photo over its limit' => ['avatar', fn () => UploadedFile::fake()->image('a.jpg')->size(2100)],
-    'video as an onboarding document' => ['media', fn () => UploadedFile::fake()->create('a.mp4', 10, 'video/mp4')],
-]);
 
 it('signs private Cloudinary links for the right file, type and time', function (string $id, string $mimeType, string $path, array $expected) {
     config(['filesystems.disks.cloudinary' => ['driver' => 'cloudinary', 'cloud_name' => 'demo', 'api_key' => 'key', 'api_secret' => 'secret', 'folder' => '4stone', 'url' => ['secure' => true]]]);

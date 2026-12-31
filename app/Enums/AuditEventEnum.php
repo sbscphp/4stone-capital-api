@@ -28,6 +28,8 @@ enum AuditEventEnum: string
     case ADMIN_UPDATED = 'admin.updated';
     case ADMIN_ACTIVATED = 'admin.activated';
     case ADMIN_DEACTIVATED = 'admin.deactivated';
+    case PROFILE_UPDATED = 'profile.updated';
+    case CUSTOMER_DELETED = 'customer.deleted';
     case ROLE_CREATED = 'role.created';
     case ROLE_UPDATED = 'role.updated';
     case ROLE_DELETED = 'role.deleted';

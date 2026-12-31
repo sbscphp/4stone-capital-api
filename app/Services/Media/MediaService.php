@@ -5,7 +5,6 @@ namespace App\Services\Media;
 use App\Enums\AuditEventEnum;
 use App\Enums\ContentStatusEnum;
 use App\Enums\MediaKindEnum;
-use App\Enums\MediaPurposeEnum;
 use App\Exceptions\ApiException;
 use App\Models\Admin;
 use App\Models\Customer;
@@ -20,7 +19,7 @@ use Illuminate\Http\UploadedFile;
 use Throwable;
 
 /**
- * Files of admins and customers: the website library, avatars and onboarding documents.
+ * Files of admins and customers, whatever they are for. Other modules link to a file by its id.
  */
 class MediaService extends BaseService
 {
@@ -30,7 +29,7 @@ class MediaService extends BaseService
     ) {}
 
     /**
-     * @param  array{search?: string|null, kind?: string|null, from?: string|null, to?: string|null, sort?: string|null, per_page?: int|null}  $filters
+     * @param  array{search?: string|null, kind?: string|null, context?: string|null, is_public?: bool|string|null, from?: string|null, to?: string|null, sort?: string|null, per_page?: int|null}  $filters
      * @return LengthAwarePaginator<int, Media>
      */
     public function paginate(Admin|Customer $actor, array $filters): LengthAwarePaginator
@@ -38,7 +37,9 @@ class MediaService extends BaseService
         $query = Media::query()
             ->visibleTo($actor)
             ->with('uploader')
-            ->when($filters['kind'] ?? null, fn (Builder $query, string $kind) => $query->where('kind', $kind));
+            ->when($filters['kind'] ?? null, fn(Builder $query, string $kind) => $query->where('kind', $kind))
+            ->when($filters['context'] ?? null, fn(Builder $query, string $context) => $query->where('context', $context))
+            ->when(isset($filters['is_public']), fn(Builder $query) => $query->where('is_public', filter_var($filters['is_public'], FILTER_VALIDATE_BOOLEAN)));
 
         $this->applySearch($query, $filters['search'] ?? null, ['title', 'alt_text']);
         $this->applyDateRange($query, $filters);
@@ -48,23 +49,25 @@ class MediaService extends BaseService
     }
 
     /**
-     * @param  array{title?: string|null, alt_text?: string|null}  $data
+     * @param  array{is_public?: bool|int|string, title?: string|null, alt_text?: string|null, context?: string|null}  $data
      */
-    public function upload(Admin|Customer $actor, UploadedFile $file, MediaPurposeEnum $purpose, array $data = []): Media
+    public function upload(Admin|Customer $actor, UploadedFile $file, array $data = []): Media
     {
         $kind = MediaKindEnum::fromMimeType($file->getMimeType());
 
-        if ($kind === null || ! in_array($kind, $purpose->kinds(), true)) {
+        if ($kind === null) {
             throw new ApiException('This type of file is not accepted.', 422);
         }
 
+        $isPublic = (bool) ($data['is_public'] ?? false);
         [$width, $height] = $kind === MediaKindEnum::IMAGE ? (@getimagesize($file->getRealPath()) ?: [null, null]) : [null, null];
-        $uploaded = $purpose->isPrivate()
-            ? $this->cloudinaryService->uploadPrivate($file, $purpose->directory())
-            : $this->cloudinaryService->upload($file, $purpose->directory());
+        $uploaded = $isPublic
+            ? $this->cloudinaryService->upload($file, config('media.directories.public'))
+            : $this->cloudinaryService->uploadPrivate($file, config('media.directories.private'));
 
         $media = new Media([
-            'purpose' => $purpose,
+            'is_public' => $isPublic,
+            'context' => $data['context'] ?? null,
             'kind' => $kind,
             'title' => $data['title'] ?? mb_substr($uploaded->title, 0, 255),
             'alt_text' => $data['alt_text'] ?? null,
@@ -85,7 +88,7 @@ class MediaService extends BaseService
             });
         } catch (Throwable $exception) {
             // Nothing points to the stored file now, so nobody could ever remove it.
-            rescue(fn () => $this->deleteStored($media));
+            rescue(fn() => $this->deleteStored($media));
 
             throw $exception;
         }
@@ -94,7 +97,7 @@ class MediaService extends BaseService
     /**
      * A change to a website file shows at once wherever it is used, live pages included.
      *
-     * @param  array{title?: string, alt_text?: string|null}  $data
+     * @param  array{title?: string, alt_text?: string|null, context?: string|null}  $data
      */
     public function update(Admin|Customer $actor, Media $media, array $data): Media
     {
@@ -125,7 +128,7 @@ class MediaService extends BaseService
             $titles = $media->contentVersions()->whereIn('status', ContentStatusEnum::current())->distinct()->limit(3)->pluck('title');
 
             if ($titles->isNotEmpty()) {
-                throw new ApiException('This file is in use by: '.$titles->implode(', ').'.', 422);
+                throw new ApiException('This file is in use by: ' . $titles->implode(', ') . '.', 422);
             }
 
             $this->auditLogService->record(AuditEventEnum::MEDIA_DELETED, $media, $this->snapshot($media), actor: $actor);
@@ -134,7 +137,7 @@ class MediaService extends BaseService
         });
 
         // The file is no longer listed anywhere; if this fails it is reported, not shown to the user.
-        rescue(fn () => $this->deleteStored($media));
+        rescue(fn() => $this->deleteStored($media));
     }
 
     /**
@@ -144,7 +147,7 @@ class MediaService extends BaseService
      */
     public function downloadLink(Admin|Customer $actor, Media $media): array
     {
-        if (! $media->purpose->isPrivate()) {
+        if ($media->is_public) {
             return ['url' => $media->url, 'expires_at' => null];
         }
 
@@ -160,16 +163,16 @@ class MediaService extends BaseService
      */
     private function ensureMayChange(Admin|Customer $actor, Media $media): void
     {
-        if ($media->purpose !== MediaPurposeEnum::CONTENT && ! $media->isUploadedBy($actor)) {
+        if (! $media->isInLibrary() && ! $media->isUploadedBy($actor)) {
             throw new ApiException('Only the person who uploaded this file can change it.', 403);
         }
     }
 
     private function deleteStored(Media $media): bool
     {
-        return $media->purpose->isPrivate()
-            ? $this->cloudinaryService->deletePrivate($media->retrieval_id, $media->mime_type)
-            : $this->cloudinaryService->delete($media->retrieval_id);
+        return $media->is_public
+            ? $this->cloudinaryService->delete($media->retrieval_id)
+            : $this->cloudinaryService->deletePrivate($media->retrieval_id, $media->mime_type);
     }
 
     /**
@@ -180,10 +183,9 @@ class MediaService extends BaseService
     private function snapshot(Media $media): array
     {
         return [
-            'purpose' => $media->purpose->value,
             'kind' => $media->kind->value,
-            ...$media->only(['mime_type', 'size']),
-            ...($media->purpose->isPrivate() ? [] : $media->only(['title', 'alt_text', 'url'])),
+            ...$media->only(['is_public', 'context', 'mime_type', 'size']),
+            ...($media->is_public ? $media->only(['title', 'alt_text', 'url']) : []),
         ];
     }
 }

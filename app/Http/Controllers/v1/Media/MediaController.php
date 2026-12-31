@@ -15,8 +15,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * For staff the website library, for customers their onboarding documents. Avatars have their own
- * controller.
+ * Files for any use: website content, photos, onboarding documents and so on. Whoever uploads one
+ * passes its id to the endpoint that uses it, e.g. `cover_image_id` or `avatar_id`.
  */
 class MediaController extends BaseApiController
 {
@@ -29,7 +29,7 @@ class MediaController extends BaseApiController
 
     public function store(UploadMediaRequest $request): JsonResponse
     {
-        $media = $this->mediaService->upload($request->user(), $request->file('file'), $request->purpose(), $request->safe()->only(['title', 'alt_text']));
+        $media = $this->mediaService->upload($request->user(), $request->file('file'), $request->safe()->except('file'));
 
         return $this->createdResponse(new MediaResource($media), 'File uploaded');
     }

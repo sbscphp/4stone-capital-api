@@ -2,8 +2,8 @@
 
 use App\Http\Controllers\v1\AuditLog\AuditLogController;
 use App\Http\Controllers\v1\Auth\PasswordController;
-use App\Http\Controllers\v1\Media\AvatarController;
 use App\Http\Controllers\v1\Media\MediaController;
+use App\Http\Controllers\v1\Profile\ProfileController;
 use App\Http\Controllers\v1\Setting\SettingController;
 use Illuminate\Support\Facades\Route;
 
@@ -16,14 +16,14 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('client')->name('client.')
     ->middleware(['auth:sanctum', 'user.type:customer', 'mfa.verified'])
     ->group(function () {
+        Route::get('profile', [ProfileController::class, 'show'])->name('profile.show');
+        Route::patch('profile', [ProfileController::class, 'update'])->name('profile.update')->middleware('throttle:api');
+        Route::delete('profile', [ProfileController::class, 'destroy'])->name('profile.destroy')->middleware('throttle:auth');
         Route::get('settings', [SettingController::class, 'show'])->name('settings.show');
         Route::patch('settings', [SettingController::class, 'update'])->name('settings.update')->middleware('throttle:auth');
         Route::put('settings/password', [PasswordController::class, 'update'])->name('password.update')->middleware('throttle:auth');
 
-        Route::post('avatar', [AvatarController::class, 'store'])->name('avatar.store')->middleware('throttle:api');
-        Route::delete('avatar', [AvatarController::class, 'destroy'])->name('avatar.destroy');
-
-        // Onboarding documents.
+        // Files for any use; MediaPolicy decides who may see and change each one.
         Route::get('media', [MediaController::class, 'index'])->name('media.index');
         Route::post('media', [MediaController::class, 'store'])->name('media.store')->middleware('throttle:api');
         Route::get('media/{media}', [MediaController::class, 'show'])->name('media.show');
